@@ -4,18 +4,18 @@ This portfolio uses plain HTML, CSS, and JavaScript. You do **not** need npm or 
 
 ## Test locally
 
-Double-click `index.html` and it will open in your browser. Open the **Explore** dropdown, check its section links, and narrow the browser window to test the layout. Click any project, event, or certificate image to view it on the page; use the close button or Escape to dismiss it.
+Double-click `index.html` and it will open in your browser. Check the navigation and **Projects** dropdown, try the project filters, and narrow the browser window to test the mobile menu and layout. Click any project, event, or certificate image to view it on the page; use the close button or Escape to dismiss it.
 
 ## Personalize before publishing
 
 1. Edit `index.html` to update project text, links, or footer contact details.
-2. To enable resume download, put your PDF at `public/resume.pdf`. In `index.html`, change `data-resume-url=""` on the `#resume` element to `data-resume-url="public/resume.pdf"`.
+2. The header and footer download links use `Resume/Shu Kai_Resume.pdf`. Replace that PDF to update your resume, or update both links in `index.html` if its filename changes.
 3. The supplied project screenshots, certificates, and team photo are already saved at these paths:
 
 | Image | Save as |
 | --- | --- |
 | The Blackout screenshot | `public/assets/the-blackout.png` |
-| JOMO screenshot | `public/assets/jomo.png` |
+| JOMO screenshot | `public/assets/jomo-dashboard.png` |
 | eJPT certificate | `public/assets/ejpt.png` |
 | Google Cybersecurity certificate | `public/assets/google-cybersecurity.jpg` |
 | Cyber Conquest certificate | `public/assets/cyber-conquest.jpg` |
