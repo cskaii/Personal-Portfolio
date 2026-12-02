@@ -5,11 +5,12 @@
   const fields = [...form.querySelectorAll('.form-field input, .form-field textarea')];
   const group = form.querySelector('fieldset');
   const send = document.querySelector('#contact-send');
-  const secure = document.querySelector('#contact-secure');
   const feedback = document.querySelector('#contact-feedback');
   const progress = document.querySelector('#contact-progress');
   const success = document.querySelector('#contact-success');
   const help = document.querySelector('#contact-form-help');
+  const emailDraft = document.querySelector('#contact-email-draft');
+  const gmailDraft = document.querySelector('#contact-gmail-draft');
   let busy = false;
   form.noValidate = true;
 
@@ -30,14 +31,29 @@
     busy = value;
     group.disabled = value;
     send.disabled = value;
-    secure.disabled = value;
     form.setAttribute('aria-busy', String(value));
     send.textContent = value ? 'Sending…' : 'Send message';
   }
 
   fields.forEach(field => field.addEventListener('input', () => {
     if (field.getAttribute('aria-invalid') === 'true') validate(field);
+    updateEmailDraft();
   }));
+
+  function updateEmailDraft() {
+    const values = Object.fromEntries(fields.map(field => [field.name, field.value.trim()]));
+    const subject = values.subject ? `Portfolio enquiry: ${values.subject.replace(/[\r\n]/g, ' ')}` : 'New portfolio enquiry';
+    const body = `Name: ${values.name}\r\nEmail: ${values.email}\r\n\r\n${values.message}`;
+    emailDraft.href = `mailto:chungshukai8@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    gmailDraft.href = `https://mail.google.com/mail/?view=cm&fs=1&to=chungshukai8%40gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function showFailure(message) {
+    feedback.textContent = `${message} Your message is still here. You can open an email draft below and send it from your email account.`;
+    feedback.hidden = false;
+    gmailDraft.hidden = false;
+    updateEmailDraft();
+  }
 
   form.addEventListener('submit', async event => {
     if (busy) { event.preventDefault(); return; }
@@ -49,38 +65,45 @@
       invalid[0].focus();
       return;
     }
-    if (event.submitter === secure) {
-      // Preserve the provider's normal spam check for the native fallback.
-      // Do not disable the fieldset: disabled fields are omitted from a native POST.
-      progress.textContent = 'Opening the secure form. Complete its spam check to finish sending.';
-      return;
-    }
     event.preventDefault();
     feedback.hidden = true;
-    const payload = Object.fromEntries(new FormData(form));
-    fields.forEach(field => { payload[field.name] = field.value.trim(); });
-    payload._subject = payload.subject
-      ? `Portfolio enquiry: ${payload.subject.replace(/[\r\n]/g, ' ')}` : 'New portfolio enquiry';
+    const payload = new URLSearchParams(new FormData(form));
+    fields.forEach(field => payload.set(field.name, field.value.trim()));
+    payload.set('_subject', payload.get('subject')
+      ? `Portfolio enquiry: ${payload.get('subject').replace(/[\r\n]/g, ' ')}` : 'New portfolio enquiry');
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    // Delivery can complete before the service returns its confirmation.
+    const timeout = setTimeout(() => controller.abort(), 45000);
     setBusy(true);
     progress.textContent = 'Sending your message…';
     try {
-      const response = await fetch('https://formsubmit.co/ajax/chungshukai8@gmail.com', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload), signal: controller.signal
+      const endpoint = new URL(form.action);
+      endpoint.pathname = `/ajax${endpoint.pathname}`;
+      const response = await fetch(endpoint.href, {
+        // A standard encoded form avoids an unnecessary cross-origin preflight.
+        method: 'POST', headers: { Accept: 'application/json' },
+        body: payload, signal: controller.signal
       });
       const result = await response.json();
-      if (!response.ok || ![true, 'true'].includes(result.success)) throw new Error('Submission not confirmed');
+      const providerMessage = typeof result?.message === 'string' ? result.message.slice(0, 500) : '';
+      if (/activat|confirm.*email|verify.*email/i.test(providerMessage)) {
+        showFailure('This contact form needs email activation by the site owner before delivery can be confirmed. Please email me directly for now.');
+        return;
+      }
+      if (!response.ok || ![true, 'true'].includes(result?.success)) {
+        showFailure(providerMessage ? `FormSubmit reported: ${providerMessage}` : 'FormSubmit did not accept your message.');
+        return;
+      }
       form.reset();
+      updateEmailDraft();
       form.hidden = true;
       help.hidden = true;
       success.hidden = false;
       success.focus();
-    } catch {
-      feedback.textContent = "We couldn't confirm your submission. Your message is still here. Try again, use the secure form, or email me directly below.";
-      feedback.hidden = false;
-      secure.hidden = false;
+    } catch (error) {
+      showFailure(error.name === 'AbortError'
+        ? 'Your message may already have been sent, but FormSubmit took too long to confirm it. Avoid resending if you already received confirmation.'
+        : 'Your message may already have been sent, but we could not read FormSubmit’s confirmation. Avoid resending if you already received confirmation.');
     } finally {
       clearTimeout(timeout);
       setBusy(false);
@@ -93,12 +116,18 @@
     form.hidden = false;
     help.hidden = false;
     feedback.hidden = true;
-    secure.hidden = true;
+    gmailDraft.hidden = true;
     fields[0].focus();
   });
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', event => {
     // Recover after returning from the provider or the browser's back/forward cache.
     setBusy(false);
     progress.textContent = '';
+    if (event.persisted) {
+      feedback.hidden = true;
+      progress.textContent = 'Welcome back. If you already sent your message, check for confirmation before sending again.';
+    }
+    updateEmailDraft();
   });
+  updateEmailDraft();
 })();
