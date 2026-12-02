@@ -16,6 +16,12 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
+.pixel-transition { position: fixed; inset: 0; z-index: 1000; display: grid; pointer-events: none; }
+.pixel-transition span { background: var(--navy); }
+html.pixel-arrival::before { content: ""; position: fixed; inset: 0; z-index: 1000; background: var(--navy); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pixel-transition, html.pixel-arrival::before { display: none; }
+}
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 img { display: block; max-width: 100%; }
@@ -94,6 +100,8 @@ section[id], article[id] { scroll-margin-top: 0; }
 .project-details summary { min-height: 28px; padding: 2px 0; cursor: pointer; font-weight: 600; color: var(--blue); }
 .project-details[open] summary { margin-bottom: 20px; }
 .project-details p { margin: 14px 0 0; }
+.game-feature-list { margin: 0; padding-left: 20px; color: var(--muted); }
+.game-feature-list li + li { margin-top: 8px; }
 .case-grid { display: grid; gap: 22px; }
 .case-grid p { color: var(--muted); margin: 8px 0 0; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
@@ -293,6 +301,8 @@ body.viewer-open { overflow: hidden; }
 .story-copy .story-context { color: var(--muted); font-size: .9375rem; font-weight: 600; }
 .story-section { background: white; border-top: 1px solid var(--line); }
 .story-testing { background: white; }
+.story-testing .story-intro { margin: 20px 0 0; color: var(--muted); }
+.story-testing .story-challenges { margin-top: 0; }
 .story-challenges { margin: 26px 0 8px; border-top: 1px solid var(--line); }
 .story-challenges article { padding: 23px 0; border-bottom: 1px solid var(--line); }
 .story-challenges h3 { font-size: 1.1rem; margin-bottom: 10px; }

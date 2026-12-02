@@ -22,7 +22,7 @@ jobs:
       - name: Prepare static files
         run: |
           mkdir site
-          cp *.html styles.css script.js site/
+          cp *.html styles.css script.js page-transitions.js site/
           cp -R Pictures Resume "Certification and Competition" site/
           if [ -d public ]; then cp -R public site/; fi
       - uses: actions/upload-pages-artifact@v3
