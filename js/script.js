@@ -25,6 +25,14 @@ dropdowns.forEach(dropdown => {
   dropdown.addEventListener('focusout', event => {
     if (!dropdown.contains(event.relatedTarget)) setDropdownOpen(dropdown, false);
   });
+  button.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    closeDropdowns(dropdown);
+    setDropdownOpen(dropdown, true);
+    const links = dropdown.querySelectorAll('.dropdown-menu a');
+    (event.key === 'ArrowDown' ? links[0] : links[links.length - 1]).focus();
+  });
 });
 navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenuOpen(false)));
 document.addEventListener('click', event => {
@@ -48,39 +56,23 @@ if (['experience', 'competitions', 'volunteering', 'cca'].includes(document.body
   button.classList.add('active');
   document.querySelectorAll('#experience-menu a').forEach(link => {
     const currentPage = { experience: 'experience.html', competitions: 'competitions.html', volunteering: 'volunteering.html', cca: 'cca.html' }[document.body.dataset.page];
-    if (link.getAttribute('href') === currentPage) link.setAttribute('aria-current', 'page');
+    if (new URL(link.href, location.href).pathname.split('/').pop() === currentPage) link.setAttribute('aria-current', 'page');
   });
 } else if (document.body.dataset.page === 'awards') {
   const link = document.querySelector('[data-page-link="awards"]');
   link.classList.add('active');
   link.setAttribute('aria-current', 'page');
+} else if (document.body.dataset.page === 'contact') {
+  const link = document.querySelector('[data-page-link="contact"]');
+  link.classList.add('active');
+  link.setAttribute('aria-current', 'page');
 } else {
-  const sections = [...document.querySelectorAll('main section[id]')];
-  let scheduled = false;
-  function updateActiveSection() {
-    let current = 'top';
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= 135) current = section.id;
-    }
-    if (['education', 'learning', 'testing', 'work', 'contributing', 'skills'].includes(current)) current = 'about';
-    navigation.querySelectorAll('[data-section]').forEach(link => {
-      const active = link.dataset.section === current;
-      link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-    scheduled = false;
-  }
-  function queueSectionUpdate() {
-    if (!scheduled) { scheduled = true; requestAnimationFrame(updateActiveSection); }
-  }
-  window.addEventListener('scroll', queueSectionUpdate, { passive: true });
-  window.addEventListener('resize', queueSectionUpdate);
-  window.addEventListener('hashchange', queueSectionUpdate);
-  updateActiveSection();
+  const link = navigation.querySelector('[data-section="top"]');
+  link.classList.add('active');
+  link.setAttribute('aria-current', 'page');
 }
 
-document.querySelectorAll('img[src^="Pictures/"], img[src^="Certification and Competition/"]').forEach((image) => {
+document.querySelectorAll('img[src*="Pictures/"], img[src*="Certification and Competition/"]').forEach((image) => {
   const showFallback = () => {
     if (!image.isConnected) return;
     const fallback = document.createElement('div');
@@ -150,7 +142,7 @@ viewer.addEventListener('keydown', event => {
   }
 });
 
-document.querySelectorAll('a[href^="Pictures/"], a[href^="Certification and Competition/"]').forEach((link) => {
+document.querySelectorAll('a[href*="Pictures/"], a[href*="Certification and Competition/"]').forEach((link) => {
   link.addEventListener('click', (event) => {
     const image = link.querySelector('img');
     if (!image || typeof viewer.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

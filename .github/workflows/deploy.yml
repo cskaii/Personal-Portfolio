@@ -19,15 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare static files
-        run: |
-          mkdir site
-          cp *.html styles.css script.js page-transitions.js site/
-          cp -R Pictures Resume "Certification and Competition" site/
-          if [ -d public ]; then cp -R public site/; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build static site
+        run: node scripts/build-site.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist
   deploy:
     environment:
       name: github-pages

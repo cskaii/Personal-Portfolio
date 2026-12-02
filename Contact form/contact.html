@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101c32"><meta name="description" content="Contact Chung Shu Kai about projects, cybersecurity opportunities, and collaborations."><title>Contact | Chung Shu Kai</title><style>
+html.page-entering::before { content: ""; position: fixed; inset: 0; z-index: 1000; background: #101b30; pointer-events: none; animation: transition-failsafe 0s 2s forwards; }
+@keyframes transition-failsafe { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { html.page-entering::before { display: none; } }
+</style>
+<script>
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('page-entering');
+  window.setTimeout(function () { document.documentElement.classList.remove('page-entering'); }, 2000);
+}
+</script>
+<link rel="stylesheet" href="../css/styles.css?v=ux-6">
+  <script src="../js/script.js?v=ux-6" defer></script>
+  <script src="../js/contact-form.js?v=ux-6" defer></script>
+  <script src="../js/page-transitions.js?v=ux-7" defer></script>
+  <script id="gsap-library" src="../js/vendor/gsap.min.js?v=3.13.0" defer></script>
+  <script id="scrolltrigger-library" src="../js/vendor/ScrollTrigger.min.js?v=3.13.0" defer></script>
+  <script src="../js/scroll-reveals.js?v=6" defer></script></head>
+<body data-page="contact"><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="container nav-wrap">
+    <a class="brand" href="../About Me/index.html#top" aria-label="Chung Shu Kai, home">CSK</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu <span class="menu-bars" aria-hidden="true"></span></button>
+    <nav id="site-nav" class="nav-links" aria-label="Main navigation">
+      <a href="../About Me/index.html#top" data-section="top">About Me</a>
+      <div class="nav-dropdown">
+        <button type="button" class="dropdown-toggle" aria-expanded="false" aria-controls="experience-menu" data-page="experience">Experience <span class="nav-chevron" aria-hidden="true"></span></button>
+        <div id="experience-menu" class="dropdown-menu" hidden>
+          <a href="../Experience & Certs/experience.html">Work experience</a><a href="../Experience & Certs/cca.html">CCA experience</a><a href="../Experience & Certs/volunteering.html">Volunteering experience</a><a href="../Experience & Certs/competitions.html">Competition experience</a>
+        </div>
+      </div>
+      <a href="../Experience & Certs/awards.html" data-page-link="awards">Awards &amp; Certifications</a>
+      <a href="../Contact form/contact.html" data-page-link="contact">Contact</a>
+    </nav>
+    <a class="header-resume" href="../Resume/Shu Kai_Resume.pdf" download="Chung-Shu-Kai-Resume.pdf">Download CV</a>
+  </div>
+</header>
+<main id="main">
+  <section class="experience-hero" id="top">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../About Me/index.html">About Me</a><span aria-hidden="true">/</span><span aria-current="page">Contact</span></nav>
+      <p class="item-overline">Contact</p>
+      <h1>Get in touch.</h1>
+      <p>Feel free to reach out to me, I'm always happy to connect :)</p>
+    </div>
+  </section>
+  <section class="section container contact-page-layout" aria-label="Contact details and message form">
+    <div class="contact-page-details">
+      <h2>Let's connect.</h2>
+      <p>Use the contact form to send me a message. You can also connect on LinkedIn or explore my work on GitHub.</p>
+      <div class="contact-actions">
+        <a class="button ghost" href="https://github.com/cskaii" target="_blank" rel="noreferrer">View my GitHub<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="button ghost" href="https://www.linkedin.com/in/chung-shu-kai-a9776a333/" target="_blank" rel="noreferrer">Connect on LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>
+      </div>
+    </div>
+    <div class="contact-form-panel">
+      <h2>Send a message</h2>
+      <p id="contact-form-help" class="form-help">Fields marked “required” must be completed.</p>
+      <div id="contact-success" class="contact-success" tabindex="-1" hidden>
+        <h3>Thank you for reaching out.</h3>
+        <p>Your message was accepted by the form service. I'll reply using the email address you provided.</p>
+        <button class="button ghost" id="contact-new-message" type="button">Write another message</button>
+      </div>
+      <form id="contact-form" action="https://formsubmit.co/chungshukai8@gmail.com" method="POST" aria-describedby="contact-form-help contact-delivery-note">
+        <input type="hidden" name="_subject" value="New portfolio enquiry">
+        <input type="hidden" name="_template" value="table">
+        <div hidden><label for="contact-honey">Leave this field empty</label><input id="contact-honey" name="_honey" tabindex="-1" autocomplete="off"></div>
+        <p id="contact-feedback" class="form-feedback" role="alert" hidden></p>
+        <fieldset class="form-fields">
+          <legend class="sr-only">Your contact details and message</legend>
+          <div class="contact-form-row">
+            <div class="form-field">
+              <label for="contact-name">Name <span class="required-label">(required)</span></label>
+              <input id="contact-name" name="name" autocomplete="name" maxlength="100" aria-describedby="contact-name-error" required>
+              <p class="field-error" id="contact-name-error" hidden></p>
+            </div>
+            <div class="form-field">
+              <label for="contact-email">Email <span class="required-label">(required)</span></label>
+              <input id="contact-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="contact-email-error" required>
+              <p class="field-error" id="contact-email-error" hidden></p>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="contact-subject">Subject <span class="optional-label">(optional)</span></label>
+            <input id="contact-subject" name="subject" maxlength="150" aria-describedby="contact-subject-error">
+            <p class="field-error" id="contact-subject-error" hidden></p>
+          </div>
+          <div class="form-field">
+            <label for="contact-message">Message <span class="required-label">(required)</span></label>
+            <textarea id="contact-message" name="message" rows="7" maxlength="5000" aria-describedby="contact-message-error" required></textarea>
+            <p class="field-error" id="contact-message-error" hidden></p>
+          </div>
+        </fieldset>
+        <p id="contact-delivery-note" class="form-help">Your details are used to reply to your enquiry. Delivery is handled by <a href="https://formsubmit.co/" target="_blank" rel="noreferrer">FormSubmit<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+        <div class="form-actions"><button class="button primary" id="contact-send" type="submit">Send message</button><button class="button ghost" id="contact-secure" name="delivery" value="secure" type="submit" hidden>Use secure form</button></div>
+        <p id="contact-progress" class="form-help" role="status"></p>
+        <p class="form-help contact-email-fallback">Prefer email? <a href="mailto:chungshukai8@gmail.com">chungshukai8@gmail.com</a></p>
+      </form>
+      <noscript><p class="form-help">The form opens FormSubmit's secure page to complete a spam check and send your message.</p></noscript>
+    </div>
+  </section>
+</main><footer class="site-footer">
+  <div class="container footer-main">
+    <div class="footer-intro"><a href="../About Me/index.html#top" class="footer-brand">CSK</a><p>Diploma in Cybersecurity and Digital Forensics<br>Nanyang Polytechnic</p></div>
+    <div class="footer-column footer-explore"><h3>Explore</h3><a href="../About Me/index.html#top">About Me</a><a href="../Experience & Certs/experience.html">Work experience</a><a href="../Experience & Certs/awards.html">Awards &amp; Certifications</a></div>
+    <div class="footer-column footer-connect"><h3>Connect</h3><a class="footer-social-link" href="https://github.com/cskaii" target="_blank" rel="noreferrer"><svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .75a11.25 11.25 0 0 0-3.558 21.922c.562.104.768-.244.768-.542 0-.267-.01-.975-.015-1.914-3.13.68-3.791-1.509-3.791-1.509-.512-1.3-1.25-1.646-1.25-1.646-1.022-.7.078-.686.078-.686 1.13.08 1.725 1.16 1.725 1.16 1.005 1.722 2.637 1.225 3.28.937.102-.728.393-1.225.715-1.507-2.498-.284-5.124-1.25-5.124-5.562 0-1.23.44-2.234 1.16-3.022-.116-.285-.503-1.43.11-2.98 0 0 .945-.303 3.095 1.155A10.79 10.79 0 0 1 12 6.177c.956.004 1.92.13 2.82.379 2.148-1.458 3.091-1.155 3.091-1.155.615 1.55.228 2.695.113 2.98.722.788 1.158 1.792 1.158 3.022 0 4.324-2.63 5.275-5.136 5.554.404.35.764 1.04.764 2.096 0 1.513-.014 2.733-.014 3.104 0 .301.203.651.774.54A11.252 11.252 0 0 0 12 .75Z"/></svg><span>GitHub</span></a><a class="footer-social-link" href="https://www.linkedin.com/in/chung-shu-kai-a9776a333/" target="_blank" rel="noreferrer"><svg class="social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M20.447 2H3.553C2.695 2 2 2.677 2 3.512v16.976C2 21.323 2.695 22 3.553 22h16.894C21.305 22 22 21.323 22 20.488V3.512C22 2.677 21.305 2 20.447 2ZM7.93 18.747H4.98V9.2h2.95v9.547ZM6.455 7.897a1.71 1.71 0 1 1 0-3.42 1.71 1.71 0 0 1 0 3.42Zm12.292 10.85h-2.949v-4.643c0-1.107-.022-2.531-1.543-2.531-1.545 0-1.782 1.206-1.782 2.45v4.724H9.524V9.2h2.831v1.305h.04c.394-.746 1.36-1.533 2.8-1.533 2.993 0 3.552 1.97 3.552 4.531v5.244Z"/></svg><span>LinkedIn</span></a></div>
+    <div class="footer-column footer-contact"><h3>Contact</h3><a href="../Contact form/contact.html">Get in touch</a></div>
+  </div>
+  <div class="container footer-bottom"><span>© <span id="year">2026</span> Chung Shu Kai. All rights reserved.</span></div>
+</footer>
+<dialog class="image-viewer" id="image-viewer" aria-label="Image viewer">
+  <div class="viewer-panel">
+    <div class="viewer-toolbar" role="group" aria-label="Image controls">
+      <button type="button" class="viewer-zoom-out" aria-label="Zoom out">&minus;</button>
+      <output class="viewer-zoom-level" aria-live="polite" aria-label="Zoom level">100%</output>
+      <button type="button" class="viewer-zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" class="viewer-fit">Fit</button>
+      <a class="viewer-original" target="_blank" rel="noopener noreferrer">Open original<span class="sr-only"> (opens in a new tab)</span></a>
+      <button type="button" class="viewer-close" aria-label="Close image">Close &times;</button>
+    </div>
+    <div class="viewer-stage" tabindex="0" role="region" aria-label="Image preview. Scroll to explore when zoomed in."><img alt=""></div>
+    <p class="viewer-caption"></p>
+  </div>
+</dialog>
+</body>
+</html>
