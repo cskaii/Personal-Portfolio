@@ -1,100 +1,98 @@
-/* Pixel transition inspired by Ilja van Eck's demo; no animation libraries needed. */
+/* GSAP sliding cover: the same reveal on first visits and internal navigation. */
 (() => {
-  const key = 'portfolio-page-transition';
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
   let overlay;
+  let tween;
   let navigating = false;
   let safetyTimer;
+  let finishNavigation;
 
   function reset() {
     clearTimeout(safetyTimer);
+    tween?.kill();
+    tween = null;
     overlay?.remove();
     overlay = null;
     navigating = false;
-    document.documentElement.classList.remove('pixel-arrival');
+    finishNavigation = null;
+    root.classList.remove('page-entering');
   }
 
-  function readArrival() {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(key));
-      sessionStorage.removeItem(key);
-      return saved && saved.path === location.pathname + location.search &&
-        Date.now() - saved.time < 10000 && Date.now() >= saved.time;
-    } catch { return false; }
+  // Start before the first paint to avoid a flash of uncovered content.
+  // No image-loading wait: deferred GSAP is ready at DOMContentLoaded.
+  if (!motion.matches) {
+    root.classList.add('page-entering');
+    safetyTimer = setTimeout(reset, 900);
   }
 
-  const arriving = readArrival() && !motion.matches;
-  if (arriving) {
-    document.documentElement.classList.add('pixel-arrival');
-    // Always reveal the content even if initialization fails.
-    safetyTimer = setTimeout(reset, 1200);
-  }
-
-  function buildOverlay(covered) {
+  function buildOverlay() {
     overlay = document.createElement('div');
-    overlay.className = 'pixel-transition';
+    overlay.className = 'page-transition';
     overlay.setAttribute('aria-hidden', 'true');
-    const columns = Math.max(6, Math.min(16, Math.ceil(innerWidth / 100)));
-    const rows = Math.ceil(innerHeight / (innerWidth / columns));
-    overlay.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
-    overlay.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-    for (let i = 0; i < columns * rows; i++) {
-      const tile = document.createElement('span');
-      tile.style.opacity = covered ? '1' : '0';
-      overlay.append(tile);
-    }
     document.body.append(overlay);
-    return [...overlay.children];
+    return overlay;
   }
 
-  function animateTiles(tiles, reveal) {
-    return Promise.all(tiles.map(tile => {
-      const animation = tile.animate(
-        [{ opacity: reveal ? 1 : 0 }, { opacity: reveal ? 0 : 1 }],
-        { duration: 110, delay: Math.random() * 170, easing: 'steps(1, end)', fill: 'forwards' }
-      );
-      return animation.finished.catch(() => {});
-    }));
-  }
-
-  document.addEventListener('DOMContentLoaded', async () => {
-    if (!arriving || motion.matches || !Element.prototype.animate) { reset(); return; }
+  document.addEventListener('DOMContentLoaded', () => {
+    const gsap = window.gsap;
+    if (motion.matches || !gsap || !root.classList.contains('page-entering')) {
+      reset();
+      return;
+    }
     try {
-      const tiles = buildOverlay(true);
-      document.documentElement.classList.remove('pixel-arrival');
-      await animateTiles(tiles, true);
-    } finally { reset(); }
+      clearTimeout(safetyTimer);
+      safetyTimer = setTimeout(reset, 500);
+      const panel = buildOverlay();
+      gsap.set(panel, { yPercent: 0 });
+      root.classList.remove('page-entering');
+      tween = gsap.to(panel, {
+        yPercent: -100, duration: 0.32, ease: 'power2.inOut', onComplete: reset
+      });
+    } catch { reset(); }
   }, { once: true });
 
-  document.addEventListener('click', async event => {
+  document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
-        event.shiftKey || event.altKey || motion.matches || !Element.prototype.animate) return;
-    const link = event.target.closest('a[href]');
+        event.shiftKey || event.altKey || motion.matches || !window.gsap) return;
+    const link = event.target.closest?.('a[href]');
     if (!link || link.hasAttribute('download') ||
         (link.target && link.target.toLowerCase() !== '_self')) return;
     const destination = new URL(link.href, location.href);
     if (destination.origin !== location.origin ||
         !/\.html$/i.test(destination.pathname) ||
         (destination.pathname === location.pathname && destination.search === location.search)) return;
+
     event.preventDefault();
     if (navigating) return;
     reset();
     navigating = true;
-    // Navigation still completes if an animation fails or stalls.
+    let committed = false;
     const go = () => {
-      try {
-        sessionStorage.setItem(key, JSON.stringify({
-          path: destination.pathname + destination.search, time: Date.now()
-        }));
-      } catch { /* Navigation also works when storage is unavailable. */ }
-      location.assign(destination.href);
+      if (committed) return;
+      committed = true;
+      clearTimeout(safetyTimer);
+      try { location.assign(destination.href); }
+      catch { reset(); }
     };
+    finishNavigation = go;
+    // Preserve navigation if the animation is interrupted or fails to finish.
     safetyTimer = setTimeout(go, 500);
-    try { await animateTiles(buildOverlay(false), false); }
-    finally { clearTimeout(safetyTimer); go(); }
+    try {
+      const panel = buildOverlay();
+      window.gsap.set(panel, { yPercent: 100 });
+      tween = window.gsap.to(panel, {
+        yPercent: 0, duration: 0.28, ease: 'power2.inOut', onComplete: go
+      });
+    } catch { go(); }
   });
 
-  // A cached page must never return with its outgoing cover still visible.
+  // Clear a cover retained by the browser's back/forward cache.
   window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
-  motion.addEventListener('change', () => { if (!navigating) reset(); });
+  motion.addEventListener('change', () => {
+    if (motion.matches) {
+      finishNavigation?.();
+      reset();
+    }
+  });
 })();
