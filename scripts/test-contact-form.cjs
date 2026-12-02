@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/contact-form.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'Contact form/contact.html'), 'utf8');
 
-function setup(fetchResult) {
+function setup(fetchResult, missingIds = []) {
   const elements = new Map();
   // Use the actual HTML IDs so missing controls fail the test.
   for (const [, id] of html.matchAll(/id="([^"]+)"/g)) {
@@ -21,6 +21,7 @@ function setup(fetchResult) {
       focus() { this.focused = true; }
     });
   }
+  for (const id of missingIds) elements.delete(`#${id}`);
   const fields = ['name', 'email', 'subject', 'message'].map(name => {
     const field = elements.get(`#contact-${name}`);
     Object.assign(field, {
@@ -144,4 +145,35 @@ test('returning to a cached page clears stale warnings; secure option is absent'
   state.windowHandlers.pageshow({ persisted: true });
   assert.equal(state.elements.get('#contact-feedback').hidden, true);
   assert.doesNotMatch(html + source, /contact-secure|Use secure form/);
+});
+
+test('older pages without draft links still show successful delivery without a false warning', async () => {
+  for (const missing of [
+    ['contact-email-draft'], ['contact-gmail-draft'],
+    ['contact-email-draft', 'contact-gmail-draft']
+  ]) {
+    const state = setup({ ok: true, json: async () => ({ success: true }) }, missing);
+    state.fields[0].handlers.input();
+    state.windowHandlers.pageshow({ persisted: false });
+    await state.submit();
+    assert.equal(state.elements.get('#contact-success').hidden, false);
+    assert.equal(state.elements.get('#contact-feedback').hidden, true);
+    state.elements.get('#contact-new-message').handlers.click();
+    assert.equal(state.form.hidden, false);
+  }
+});
+
+test('older pages without draft links can display real request errors without crashing', async () => {
+  const state = setup(new TypeError('network'), ['contact-email-draft', 'contact-gmail-draft']);
+  await state.submit();
+  assert.equal(state.elements.get('#contact-feedback').hidden, false);
+  assert.equal(state.group.disabled, false);
+  assert.notEqual(state.fields[3].value, '');
+});
+
+test('a success-panel rendering error is not reported as an unconfirmed submission', async () => {
+  const state = setup({ ok: true, json: async () => ({ success: true }) });
+  state.elements.get('#contact-success').focus = () => { throw new Error('Rendering error'); };
+  await assert.rejects(state.submit(), /Rendering error/);
+  assert.equal(state.elements.get('#contact-feedback').hidden, true);
 });

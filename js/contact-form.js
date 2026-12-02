@@ -44,14 +44,15 @@
     const values = Object.fromEntries(fields.map(field => [field.name, field.value.trim()]));
     const subject = values.subject ? `Portfolio enquiry: ${values.subject.replace(/[\r\n]/g, ' ')}` : 'New portfolio enquiry';
     const body = `Name: ${values.name}\r\nEmail: ${values.email}\r\n\r\n${values.message}`;
-    emailDraft.href = `mailto:chungshukai8@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    gmailDraft.href = `https://mail.google.com/mail/?view=cm&fs=1&to=chungshukai8%40gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    // Older cached pages may not have these optional links yet.
+    if (emailDraft) emailDraft.href = `mailto:chungshukai8@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (gmailDraft) gmailDraft.href = `https://mail.google.com/mail/?view=cm&fs=1&to=chungshukai8%40gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   function showFailure(message) {
     feedback.textContent = `${message} Your message is still here. You can open an email draft below and send it from your email account.`;
     feedback.hidden = false;
-    gmailDraft.hidden = false;
+    if (gmailDraft) gmailDraft.hidden = false;
     updateEmailDraft();
   }
 
@@ -76,39 +77,43 @@
     const timeout = setTimeout(() => controller.abort(), 45000);
     setBusy(true);
     progress.textContent = 'Sending your message…';
+    let response;
+    let result;
     try {
       const endpoint = new URL(form.action);
       endpoint.pathname = `/ajax${endpoint.pathname}`;
-      const response = await fetch(endpoint.href, {
+      response = await fetch(endpoint.href, {
         // A standard encoded form avoids an unnecessary cross-origin preflight.
         method: 'POST', headers: { Accept: 'application/json' },
         body: payload, signal: controller.signal
       });
-      const result = await response.json();
-      const providerMessage = typeof result?.message === 'string' ? result.message.slice(0, 500) : '';
-      if (/activat|confirm.*email|verify.*email/i.test(providerMessage)) {
-        showFailure('This contact form needs email activation by the site owner before delivery can be confirmed. Please email me directly for now.');
-        return;
-      }
-      if (!response.ok || ![true, 'true'].includes(result?.success)) {
-        showFailure(providerMessage ? `FormSubmit reported: ${providerMessage}` : 'FormSubmit did not accept your message.');
-        return;
-      }
-      form.reset();
-      updateEmailDraft();
-      form.hidden = true;
-      help.hidden = true;
-      success.hidden = false;
-      success.focus();
+      result = await response.json();
     } catch (error) {
       showFailure(error.name === 'AbortError'
         ? 'Your message may already have been sent, but FormSubmit took too long to confirm it. Avoid resending if you already received confirmation.'
         : 'Your message may already have been sent, but we could not read FormSubmit’s confirmation. Avoid resending if you already received confirmation.');
+      return;
     } finally {
       clearTimeout(timeout);
       setBusy(false);
       progress.textContent = '';
     }
+    // Keep rendering outside the request catch: UI errors are not delivery errors.
+    const providerMessage = typeof result?.message === 'string' ? result.message.slice(0, 500) : '';
+    if (/activat|confirm.*email|verify.*email/i.test(providerMessage)) {
+      showFailure('This contact form needs email activation by the site owner before delivery can be confirmed. Please email me directly for now.');
+      return;
+    }
+    if (!response.ok || ![true, 'true'].includes(result?.success)) {
+      showFailure(providerMessage ? `FormSubmit reported: ${providerMessage}` : 'FormSubmit did not accept your message.');
+      return;
+    }
+    form.reset();
+    updateEmailDraft();
+    form.hidden = true;
+    help.hidden = true;
+    success.hidden = false;
+    success.focus();
   });
 
   document.querySelector('#contact-new-message').addEventListener('click', () => {
@@ -116,7 +121,7 @@
     form.hidden = false;
     help.hidden = false;
     feedback.hidden = true;
-    gmailDraft.hidden = true;
+    if (gmailDraft) gmailDraft.hidden = true;
     fields[0].focus();
   });
   window.addEventListener('pageshow', event => {
