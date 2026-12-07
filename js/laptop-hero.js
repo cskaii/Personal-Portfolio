@@ -113,6 +113,8 @@ if (container) {
       screen.position.set(0, 0.34, -0.346);
       laptop.add(screen);
       container.prepend(renderer.domElement);
+      container.style.touchAction = 'none';
+      renderer.domElement.style.touchAction = 'none';
       resize();
       ready = true;
       container.classList.add('is-webgl');
@@ -122,21 +124,62 @@ if (container) {
       renderer.dispose();
     });
 
-    window.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse') return;
+    let activePointerId = null;
+    const dragStart = { x: 0, y: 0 };
+
+    function setTargetFromOffset(dx, dy, depthScale, distanceScale, yawScale, pitchScale) {
       const bounds = renderer.domElement.getBoundingClientRect();
-      const centerX = bounds.left + bounds.width / 2;
-      const centerY = bounds.top + bounds.height * 0.48;
-      const dx = event.clientX - centerX;
-      const dy = event.clientY - centerY;
-      // Use the cursor's distance from the laptop as a virtual depth, then
-      // convert its x/y offsets to angles. The base depth avoids a jump at center.
+      // Use the pointer's distance as a virtual depth so the tilt eases smoothly from center.
       const distance = Math.hypot(dx, dy);
-      const depth = Math.max(bounds.width, bounds.height) * 0.85 + distance * 0.35;
-      target.y = resting.y + Math.atan2(dx, depth) * 0.65;
-      target.x = resting.x - Math.atan2(dy, depth) * 0.45;
+      const depth = Math.max(bounds.width, bounds.height, 1) * depthScale + distance * distanceScale;
+      target.y = resting.y + Math.atan2(dx, depth) * yawScale;
+      target.x = resting.x + Math.atan2(dy, depth) * pitchScale;
+    }
+
+    function resetDrag(event) {
+      if (event.pointerId !== activePointerId) return;
+      activePointerId = null;
+      Object.assign(target, resting);
+    }
+
+    container.addEventListener('pointerdown', (event) => {
+      if (!ready || event.pointerType === 'mouse' || activePointerId !== null) return;
+      activePointerId = event.pointerId;
+      dragStart.x = event.clientX;
+      dragStart.y = event.clientY;
+      try {
+        container.setPointerCapture(event.pointerId);
+      } catch {
+        // Window listeners still track and release the pointer if capture is unavailable.
+      }
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') {
+        if (activePointerId !== null) return;
+        const bounds = renderer.domElement.getBoundingClientRect();
+        const dx = event.clientX - (bounds.left + bounds.width / 2);
+        const dy = event.clientY - (bounds.top + bounds.height * 0.48);
+        setTargetFromOffset(dx, dy, 0.85, 0.35, 0.65, -0.45);
+        return;
+      }
+      if (event.pointerId !== activePointerId) return;
+      setTargetFromOffset(
+        event.clientX - dragStart.x,
+        event.clientY - dragStart.y,
+        0.55,
+        0.2,
+        0.85,
+        0.55
+      );
     }, { passive: true });
-    document.addEventListener('mouseleave', () => Object.assign(target, resting));
+
+    window.addEventListener('pointerup', resetDrag);
+    window.addEventListener('pointercancel', resetDrag);
+    container.addEventListener('lostpointercapture', resetDrag);
+    document.addEventListener('mouseleave', () => {
+      if (activePointerId === null) Object.assign(target, resting);
+    });
 
     new ResizeObserver(resize).observe(container);
     new IntersectionObserver(([entry]) => {
