@@ -10,18 +10,22 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from email_validator import EmailNotValidError, validate_email
-from flask import Flask, abort, jsonify, redirect, request, send_from_directory, url_for
+from flask import Flask, abort, jsonify, redirect, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 ROOT = Path(__file__).resolve().parent
 PAGE_FOLDERS = ('About Me', 'Contact form', 'Experience & Certs')
 PUBLIC_FOLDERS = ('css', 'js', 'models', 'Pictures', 'Resume', 'Certification and Competition')
-PUBLIC_PAGES = {
-    page.relative_to(ROOT).as_posix()
+CLEAN_PAGES = {
+    ('' if page.stem == 'index' else page.stem): page.relative_to(ROOT).as_posix()
     for folder in PAGE_FOLDERS
     for page in (ROOT / folder).glob('*.html')
 }
-PAGE_ALIASES = {Path(page).name: page for page in PUBLIC_PAGES}
+PAGE_REDIRECTS = {
+    alias: f'/{slug}' if slug else '/'
+    for slug, page in CLEAN_PAGES.items()
+    for alias in (page, Path(page).name)
+}
 load_dotenv(ROOT / '.env')
 
 
@@ -140,20 +144,23 @@ def create_app(test_config=None):
 
     @app.get('/')
     def home():
-        return send_from_directory(ROOT / 'About Me', 'index.html')
+        return send_from_directory(ROOT, CLEAN_PAGES[''])
 
     @app.get('/<path:filename>')
     def website(filename):
-        if filename in PAGE_ALIASES:
-            return redirect(url_for('website', filename=PAGE_ALIASES[filename]))
-        # Only public pages and assets may be served from the project directory.
+        if filename in CLEAN_PAGES:
+            return send_from_directory(ROOT, CLEAN_PAGES[filename])
+        trimmed = filename.rstrip('/')
+        if trimmed and trimmed != filename and trimmed in CLEAN_PAGES:
+            return redirect(f'/{trimmed}')
+        if filename in PAGE_REDIRECTS:
+            return redirect(PAGE_REDIRECTS[filename])
+        # Only public assets may be served from the project directory.
         target = (ROOT / filename).resolve()
-        if not target.is_relative_to(ROOT):
+        if not target.is_relative_to(ROOT) or not target.is_file():
             abort(404)
         relative = target.relative_to(ROOT)
-        if (not relative.parts or any(part.startswith('.') for part in relative.parts)
-                or (relative.as_posix() not in PUBLIC_PAGES
-                    and relative.parts[0] not in PUBLIC_FOLDERS)):
+        if not relative.parts or any(part.startswith('.') for part in relative.parts) or relative.parts[0] not in PUBLIC_FOLDERS:
             abort(404)
         return send_from_directory(ROOT, relative.as_posix())
 

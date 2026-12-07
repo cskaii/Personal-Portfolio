@@ -54,9 +54,10 @@ window.matchMedia('(min-width: 961px)').addEventListener('change', () => setMenu
 if (['experience', 'competitions', 'volunteering', 'cca'].includes(document.body.dataset.page)) {
   const button = document.querySelector('[data-page="experience"].dropdown-toggle');
   button.classList.add('active');
+  const currentPage = document.body.dataset.page;
   document.querySelectorAll('#experience-menu a').forEach(link => {
-    const currentPage = { experience: 'experience.html', competitions: 'competitions.html', volunteering: 'volunteering.html', cca: 'cca.html' }[document.body.dataset.page];
-    if (new URL(link.href, location.href).pathname.split('/').pop() === currentPage) link.setAttribute('aria-current', 'page');
+    const slug = new URL(link.href, location.href).pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '');
+    if (slug === currentPage) link.setAttribute('aria-current', 'page');
   });
 } else if (document.body.dataset.page === 'awards') {
   const link = document.querySelector('[data-page-link="awards"]');
