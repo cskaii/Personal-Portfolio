@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101c32"><meta name="description" content="Contact Chung Shu Kai about projects, cybersecurity opportunities, and collaborations."><title>Contact | Chung Shu Kai</title>
 <link rel="stylesheet" href="../css/styles.css?v=ux-10">
   <script src="../js/script.js?v=ux-6" defer></script>
-  <script src="../js/contact-form.js?v=contact-8" defer></script>
+  <script src="../js/contact-form.js?v=flask-1" defer></script>
   <script id="gsap-library" src="../js/vendor/gsap.min.js?v=3.13.0" defer></script>
   <script id="scrolltrigger-library" src="../js/vendor/ScrollTrigger.min.js?v=3.13.0" defer></script>
   <script src="../js/scroll-reveals.js?v=viewport-1" defer></script></head>
@@ -47,12 +47,10 @@
       <p id="contact-form-help" class="form-help">Fields marked “required” must be completed.</p>
       <div id="contact-success" class="contact-success" tabindex="-1" hidden>
         <h3>Thank you for reaching out.</h3>
-        <p>Your message was accepted by the form service. I'll reply using the email address you provided.</p>
+        <p>Your message was accepted for email delivery. I'll reply using the email address you provided.</p>
         <button class="button ghost" id="contact-new-message" type="button">Write another message</button>
       </div>
-      <form id="contact-form" action="https://formsubmit.co/chungshukai8@gmail.com" method="POST" aria-describedby="contact-form-help contact-delivery-note">
-        <input type="hidden" name="_subject" value="New portfolio enquiry">
-        <input type="hidden" name="_template" value="table">
+      <form id="contact-form" action="/submit" method="POST" aria-describedby="contact-form-help contact-delivery-note">
         <div hidden><label for="contact-honey">Leave this field empty</label><input id="contact-honey" name="_honey" tabindex="-1" autocomplete="off"></div>
         <p id="contact-feedback" class="form-feedback" role="alert" hidden></p>
         <fieldset class="form-fields">
@@ -80,12 +78,12 @@
             <p class="field-error" id="contact-message-error" hidden></p>
           </div>
         </fieldset>
-        <p id="contact-delivery-note" class="form-help">Your details are used to reply to your enquiry. Delivery is handled by <a href="https://formsubmit.co/" target="_blank" rel="noreferrer">FormSubmit<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+        <p id="contact-delivery-note" class="form-help">Your details are used to reply to your enquiry. Your message is sent to my email.</p>
         <div class="form-actions"><button class="button primary" id="contact-send" type="submit">Send message</button></div>
         <p id="contact-progress" class="form-help" role="status"></p>
         <p class="form-help contact-email-fallback">Prefer email? <a id="contact-email-draft" href="mailto:chungshukai8@gmail.com">Open email draft</a> to chungshukai8@gmail.com. <a id="contact-gmail-draft" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=chungshukai8%40gmail.com" target="_blank" rel="noopener noreferrer" hidden>Open draft in Gmail (new tab)</a></p>
       </form>
-      <noscript><p class="form-help">The form opens FormSubmit's secure page to complete a spam check and send your message.</p></noscript>
+      <noscript><p class="form-help">Submitting opens a page with the server's delivery result. You can also email me directly using the link above.</p></noscript>
     </div>
   </section>
 </main><footer class="site-footer">

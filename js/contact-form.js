@@ -1,4 +1,4 @@
-/* Progressive enhancement: native secure submission remains available without JS. */
+/* The website and Flask /submit endpoint share the same origin. */
 (() => {
   const form = document.querySelector('#contact-form');
   if (!form || !window.fetch || !window.AbortController) return;
@@ -70,28 +70,23 @@
     feedback.hidden = true;
     const payload = new URLSearchParams(new FormData(form));
     fields.forEach(field => payload.set(field.name, field.value.trim()));
-    payload.set('_subject', payload.get('subject')
-      ? `Portfolio enquiry: ${payload.get('subject').replace(/[\r\n]/g, ' ')}` : 'New portfolio enquiry');
     const controller = new AbortController();
-    // Delivery can complete before the service returns its confirmation.
+    // A connection can fail after SMTP accepts the email; never auto-retry.
     const timeout = setTimeout(() => controller.abort(), 45000);
     setBusy(true);
     progress.textContent = 'Sending your message…';
     let response;
     let result;
     try {
-      const endpoint = new URL(form.action);
-      endpoint.pathname = `/ajax${endpoint.pathname}`;
-      response = await fetch(endpoint.href, {
-        // A standard encoded form avoids an unnecessary cross-origin preflight.
+      response = await fetch(form.action, {
         method: 'POST', headers: { Accept: 'application/json' },
         body: payload, signal: controller.signal
       });
       result = await response.json();
     } catch (error) {
       showFailure(error.name === 'AbortError'
-        ? 'Your message may already have been sent, but FormSubmit took too long to confirm it. Avoid resending if you already received confirmation.'
-        : 'Your message may already have been sent, but we could not read FormSubmit’s confirmation. Avoid resending if you already received confirmation.');
+        ? 'The server took too long to confirm delivery. Your message may already have been sent. Please email me directly instead of submitting again.'
+        : 'We could not read the server’s confirmation. Your message may already have been sent. Please email me directly instead of submitting again.');
       return;
     } finally {
       clearTimeout(timeout);
@@ -100,12 +95,8 @@
     }
     // Keep rendering outside the request catch: UI errors are not delivery errors.
     const providerMessage = typeof result?.message === 'string' ? result.message.slice(0, 500) : '';
-    if (/activat|confirm.*email|verify.*email/i.test(providerMessage)) {
-      showFailure('This contact form needs email activation by the site owner before delivery can be confirmed. Please email me directly for now.');
-      return;
-    }
-    if (!response.ok || ![true, 'true'].includes(result?.success)) {
-      showFailure(providerMessage ? `FormSubmit reported: ${providerMessage}` : 'FormSubmit did not accept your message.');
+    if (!response.ok || result?.success !== true) {
+      showFailure(providerMessage || 'The server did not accept your message. Please email me directly.');
       return;
     }
     form.reset();

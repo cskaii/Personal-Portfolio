@@ -158,3 +158,9 @@ vite.config.ts.timestamp-*
 
 # Local browser verification output
 .preview-check/
+
+# Python backend and private rate-limit storage
+.venv/
+__pycache__/
+*.pyc
+instance/

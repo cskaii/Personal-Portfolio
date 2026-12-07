@@ -43,8 +43,6 @@ function setup(fetchResult, missingIds = []) {
   const requests = [];
   class TestFormData {
     *[Symbol.iterator]() {
-      yield ['_subject', 'New portfolio enquiry'];
-      yield ['_template', 'table'];
       yield ['_honey', ''];
       for (const field of fields) yield [field.name, field.value];
     }
@@ -68,7 +66,7 @@ function setup(fetchResult, missingIds = []) {
 }
 
 test('confirmed delivery shows success, clears fields, and sends encoded form data', async () => {
-  for (const success of [true, 'true']) {
+  for (const success of [true]) {
     const state = setup({ ok: true, json: async () => ({ success, message: 'Thanks! Form was submitted successfully.' }) });
     await state.submit();
     assert.equal(state.elements.get('#contact-success').hidden, false);
@@ -77,7 +75,7 @@ test('confirmed delivery shows success, clears fields, and sends encoded form da
     assert.ok(state.fields.every(field => field.value === ''));
     assert.equal(state.requests.length, 1);
     const { url, options } = state.requests[0];
-    assert.equal(url, 'https://formsubmit.co/ajax/chungshukai8@gmail.com');
+    assert.equal(url, '/submit');
     assert.equal(options.body.get('name'), 'Test Visitor');
     assert.equal(options.body.get('message'), 'Hello + thanks!\nSecond line');
     assert.equal(options.headers['Content-Type'], undefined);
@@ -116,14 +114,14 @@ test('timeout, network failure, and invalid confirmation preserve the draft with
   }
 });
 
-test('activation and rejected requests show useful feedback and preserve the message', async () => {
+test('rejected requests show useful feedback and preserve the message', async () => {
   for (const result of [
-    { success: false, message: 'Please activate your form.' },
+    { success: false, message: 'Contact form temporarily unavailable.' },
     { success: false, message: 'Too many requests.' }
   ]) {
     const state = setup({ ok: true, json: async () => result });
     await state.submit();
-    assert.match(state.elements.get('#contact-feedback').textContent, /activation|Too many requests/);
+    assert.match(state.elements.get('#contact-feedback').textContent, /temporarily unavailable|Too many requests/);
     assert.equal(state.elements.get('#contact-success').hidden, true);
     assert.notEqual(state.fields[3].value, '');
   }
