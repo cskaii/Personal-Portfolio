@@ -6,13 +6,17 @@
   <meta name="theme-color" content="#101c32">
   <meta name="description" content="Chung Shu Kai's portfolio: cybersecurity projects, CTFs, an internship, and life outside school.">
   <title>Shu Kai | Personal Portfolio</title>
-<link rel="stylesheet" href="../css/styles.css?v=ux-10">
-  <script src="../js/script.js?v=ux-6" defer></script>
+<link rel="stylesheet" href="../css/styles.css?v=ux-24">
+  <script src="../js/script.js?v=ux-9" defer></script>
+  <script type="importmap">{"imports":{"three":"../js/vendor/three/three.module.js"}}</script>
+  <script type="module" src="../js/hero-background.js?v=3"></script>
+  <script type="module" src="../js/laptop-hero.js?v=9"></script>
   <script id="gsap-library" src="../js/vendor/gsap.min.js?v=3.13.0" defer></script>
   <script id="scrolltrigger-library" src="../js/vendor/ScrollTrigger.min.js?v=3.13.0" defer></script>
   <script src="../js/scroll-reveals.js?v=viewport-1" defer></script>
 </head>
-<body>
+<body class="portfolio-page home-page">
+<div class="page-visual" aria-hidden="true"></div>
 <a class="skip-link" href="#main">Skip to content</a><header class="site-header">
   <div class="container nav-wrap">
     <a class="brand" href="../About Me/index.html#top" aria-label="Chung Shu Kai, home">CSK</a>
@@ -33,6 +37,18 @@
 </header><main id="main"><section class="hero" id="top">
   <div class="container hero-content">
     <div class="hero-copy"><p class="hero-overline">Hello, I'm</p><h1>Chung Shu Kai</h1><p class="hero-story">I'm a cybersecurity student at Nanyang Polytechnic, with an interest in blue-team work.</p><p class="hero-course">Diploma in Cybersecurity and Digital Forensics<br><span>Nanyang Polytechnic</span></p><div class="hero-actions"><a class="button primary" href="#work">View my projects</a><a class="button ghost" href="../Contact form/contact.html">Get in touch <span aria-hidden="true">✉</span></a></div></div>
+    <div class="laptop-stage">
+      <div class="laptop-scene" role="img" aria-label="3D laptop showing a Linux terminal; its angle follows mouse movement.">
+        <div class="laptop-float">
+          <div class="laptop-model" aria-hidden="true">
+            <div class="laptop-screen"><div class="laptop-display"><div class="laptop-camera"></div><div class="laptop-terminal"><span class="terminal-line"><b>analyst@linux</b>:~$ nmap -sV lab.local</span><span class="terminal-output">PORT&nbsp;&nbsp; STATE SERVICE</span><span class="terminal-output">22/tcp open&nbsp; ssh</span><span class="terminal-output">80/tcp open&nbsp; http</span><span class="terminal-line"><b>analyst@linux</b>:~$ <span class="terminal-cursor"></span></span></div></div></div>
+            <div class="laptop-hinge"></div>
+            <div class="laptop-base"><div class="laptop-keys"></div><div class="laptop-trackpad"></div></div>
+            <div class="laptop-lip"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 <section class="intro-highlights" aria-label="Experience highlights">

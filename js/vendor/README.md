@@ -6,3 +6,7 @@ Original distributions:
 
 The original copyright and license notices are preserved in both scripts.
 License terms: https://gsap.com/standard-license
+
+Three.js 0.187.0 is also bundled locally for the glTF laptop. The files in
+`three/` and `utils/` come from the `three` npm package and use its MIT license
+(`three/LICENSE`).

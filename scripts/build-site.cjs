@@ -9,7 +9,7 @@ const pages = pageFolders.flatMap(folder => fs.readdirSync(path.join(root, folde
 const destinations = new Map(pages.map(file => [file, path.basename(file)]));
 
 fs.mkdirSync(output, { recursive: true });
-for (const folder of ['css', 'js', 'Pictures', 'Resume', 'Certification and Competition']) {
+for (const folder of ['css', 'js', 'models', 'Pictures', 'Resume', 'Certification and Competition']) {
   fs.cpSync(path.join(root, folder), path.join(output, folder), { recursive: true });
 }
 for (const page of pages) {

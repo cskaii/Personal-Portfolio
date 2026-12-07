@@ -171,3 +171,26 @@ viewer.addEventListener('close', () => {
 });
 
 document.querySelector('#year').textContent = new Date().getFullYear();
+
+const footer = document.querySelector('.site-footer');
+if (footer) {
+  const circuit = document.createElement('div');
+  circuit.className = 'footer-circuit';
+  circuit.setAttribute('aria-hidden', 'true');
+  circuit.innerHTML = `
+    <svg viewBox="0 0 1200 150" preserveAspectRatio="none" focusable="false">
+      <path class="trace" d="M4 63H160L200 97H386L435 48H640L684 82H850L897 40H1196" />
+      <path class="trace trace-secondary" d="M72 25H280L315 55H450M610 119H765L792 97H988M943 15H1112L1140 43H1196" />
+      <rect class="node" x="0" y="59" width="8" height="8" />
+      <rect class="node" x="156" y="59" width="8" height="8" />
+      <rect class="node" x="382" y="93" width="8" height="8" />
+      <rect class="node" x="636" y="44" width="8" height="8" />
+      <rect class="node" x="846" y="78" width="8" height="8" />
+      <rect class="node" x="1110" y="11" width="8" height="8" />
+      <rect class="node" x="1192" y="36" width="8" height="8" />
+      <rect class="pulse" x="-8" y="-2" width="16" height="4" rx="1">
+        <animateMotion dur="12s" repeatCount="indefinite" path="M4 63H160L200 97H386L435 48H640L684 82H850L897 40H1196" />
+      </rect>
+    </svg>`;
+  footer.prepend(circuit);
+}
