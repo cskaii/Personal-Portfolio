@@ -1,8 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'dist');
+const output = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-site-'));
 const pageFolders = ['About Me', 'Contact form', 'Experience & Certs'];
 const pages = pageFolders.flatMap(folder => fs.readdirSync(path.join(root, folder))
   .filter(name => name.endsWith('.html')).map(name => path.join(root, folder, name)));
@@ -24,4 +27,4 @@ for (const page of pages) {
   });
   fs.writeFileSync(path.join(output, path.basename(page)), html);
 }
-console.log(`Built ${pages.length} pages in dist/ with existing public URLs preserved.`);
+console.log(`Built ${pages.length} pages in ${output} with existing public URLs preserved.`);

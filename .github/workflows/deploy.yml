@@ -23,10 +23,10 @@ jobs:
         with:
           node-version: '24'
       - name: Build static site
-        run: node scripts/build-site.cjs
+        run: node scripts/build-site.cjs "${{ runner.temp }}/portfolio-site"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ${{ runner.temp }}/portfolio-site
   deploy:
     environment:
       name: github-pages
