@@ -22,16 +22,29 @@
   } catch { /* Navigation also works with storage disabled. */ }
   root.classList.add('is-loading');
   if (arriving) root.classList.add('is-arriving');
-  root.style.setProperty('--loader-phase', `${arriving ? -((Date.now() - transitionStarted) % 1100) : 0}ms`);
+  let sweepStarted = arriving ? transitionStarted : Date.now();
+  let sweepAnimation;
+  function syncSweep() {
+    const sweep = document.querySelector('.site-loader-sweep');
+    if (!sweep?.animate || reduced.matches) return;
+    if (!sweepAnimation) sweepAnimation = sweep.animate([
+      { transform: 'translateX(-110%)' }, { transform: 'translateX(330%)' },
+    ], { duration: 1100, iterations: Infinity, easing: 'ease-in-out' });
+    // Reset outgoing motion and resume incoming motion from the same wall-clock epoch.
+    sweepAnimation.currentTime = Math.max(0, Date.now() - sweepStarted);
+    sweepAnimation.play();
+  }
   // Called immediately after the loader markup, before the remaining page is parsed.
   window.portfolioPrepareLoader = () => {
     const status = document.querySelector('.site-loader-status');
     if (status && arriving) status.textContent = pageLabel(location.pathname);
     root.classList.add('is-loader-ready');
+    syncSweep();
   };
   let navigating = false;
   let navigationTimer;
   let exitTimer;
+  let prepared = false;
   const blockedContent = new Set();
   function blockContent() {
     document.querySelectorAll('header.site-header, main, footer.site-footer, .skip-link').forEach(element => {
@@ -49,12 +62,18 @@
     blockedContent.clear();
     root.classList.remove('is-loading', 'is-leaving', 'is-arriving');
     document.querySelector('.site-loader')?.setAttribute('aria-hidden', 'true');
-    if (!reduced.matches) exitTimer = setTimeout(() => root.classList.remove('is-loader-exiting'), 450);
+    if (!reduced.matches) exitTimer = setTimeout(() => {
+      root.classList.remove('is-loader-exiting');
+      sweepAnimation?.pause();
+    }, 450);
+    else sweepAnimation?.pause();
   }
   // Never wait indefinitely for a model, image, font, or third-party resource.
   const fallback = setTimeout(reveal, 5000);
 
   function ready() {
+    if (prepared) return;
+    prepared = true;
     window.portfolioPrepareLoader();
     if (root.classList.contains('is-loading')) blockContent();
     // One budget includes the outgoing cover, navigation, and incoming hold.
@@ -65,6 +84,8 @@
       clearTimeout(fallback);
     }, Math.max(0, minimum - elapsed));
   }
+  // A parser-tail call runs before deferred/module execution and DOMContentLoaded.
+  window.portfolioPageParsed = ready;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
   else ready();
 
@@ -90,12 +111,13 @@
     navigating = true;
     blockContent();
     transitionStarted = Date.now();
+    sweepStarted = transitionStarted;
     clearTimeout(fallback);
     clearTimeout(exitTimer);
     root.classList.remove('is-loader-exiting');
     root.classList.remove('is-loading', 'is-arriving');
     root.classList.add('is-leaving');
-    root.style.setProperty('--loader-phase', '0ms');
+    syncSweep();
     const loader = document.querySelector('.site-loader');
     loader?.setAttribute('aria-hidden', 'false');
     const status = loader?.querySelector('.site-loader-status');
