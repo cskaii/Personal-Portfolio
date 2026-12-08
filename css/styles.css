@@ -244,11 +244,20 @@ section[id], article[id] { scroll-margin-top: 0; }
 .breadcrumbs a:hover { color: var(--blue); text-decoration: underline; }
 .experience-hero h1 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); margin-bottom: 12px; }
 .experience-hero > .container > p:not(.item-overline) { max-width: 680px; color: var(--muted); margin-bottom: 0; font-size: 1.05rem; }
-.experience-timeline { display: grid; }
+.experience-timeline { display: grid; position: relative; }
 .experience-entry { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; }
 .experience-date { color: var(--muted); font-size: .9375rem; padding-top: 27px; }
 .experience-detail { position: relative; border-left: 2px solid var(--line); padding: 24px 0 36px 30px; }
 .experience-detail::before { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid #838e9e; border-radius: 50%; left: -7px; top: 31px; background: var(--paper); }
+.experience-timeline .experience-detail { border-left-color: #a3bccd; }
+.experience-timeline .experience-detail::before {
+  border-color: #8aafc5;
+  background: radial-gradient(circle at 30% 25%, #effcff 0, #56bde6 20%, #1777b1 48%, #123d6a 80%);
+  box-shadow: inset -1px -2px 3px #102e5a66, 0 2px 5px #234d6b33;
+}
+.timeline-sculpture { position: absolute; top: 0; pointer-events: none; z-index: 1; filter: drop-shadow(2px 3px 2px #163f6026); }
+.timeline-webgl .experience-detail { border-left-color: transparent; }
+.timeline-webgl .experience-detail::before { visibility: hidden; }
 .experience-detail h2, .experience-detail h3 { font-size: 1.4rem; margin-bottom: 18px; }
 .experience-detail > p:not(.item-overline), .experience-detail ul { color: var(--muted); }
 .experience-detail ul { margin: 0; padding-left: 20px; }

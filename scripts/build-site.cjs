@@ -37,6 +37,18 @@ for (const page of pages) {
     if (relative.startsWith('../')) throw new Error(`Asset outside the project: ${url}`);
     return `${attribute}="${relative}${suffix}"`;
   });
-  fs.writeFileSync(path.join(output, path.basename(page)), html);
+  const slug = path.basename(page, '.html');
+  const destination = slug === 'index' ? output : path.join(output, slug);
+  fs.mkdirSync(destination, { recursive: true });
+  fs.writeFileSync(path.join(destination, 'index.html'), html);
+
+  // Directory indexes make clean URLs work on GitHub Pages, including refreshes.
+  const cleanUrl = slug === 'index' ? '/' : `/${slug}/`;
+  const redirectHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${cleanUrl}"><title>Page moved</title></head><body><a href="${cleanUrl}">Continue to this page</a><script>location.replace(${JSON.stringify(cleanUrl)} + location.search + location.hash);</script></body></html>`;
+  for (const alias of [path.relative(root, page), ...(slug === 'index' ? [] : [path.basename(page)])]) {
+    const aliasFile = path.join(output, alias);
+    fs.mkdirSync(path.dirname(aliasFile), { recursive: true });
+    fs.writeFileSync(aliasFile, redirectHtml);
+  }
 }
 console.log(`Built ${pages.length} pages in ${output} with clean URLs.`);
