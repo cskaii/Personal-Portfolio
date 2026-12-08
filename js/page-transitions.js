@@ -31,6 +31,7 @@
   };
   let navigating = false;
   let navigationTimer;
+  let exitTimer;
   const blockedContent = new Set();
   function blockContent() {
     document.querySelectorAll('header.site-header, main, footer.site-footer, .skip-link').forEach(element => {
@@ -41,10 +42,14 @@
   }
 
   function reveal() {
+    clearTimeout(exitTimer);
+    // Keep the sweep alive while the overlay is fading, then stop it completely.
+    root.classList.toggle('is-loader-exiting', !reduced.matches);
     blockedContent.forEach(element => { element.inert = false; });
     blockedContent.clear();
     root.classList.remove('is-loading', 'is-leaving', 'is-arriving');
     document.querySelector('.site-loader')?.setAttribute('aria-hidden', 'true');
+    if (!reduced.matches) exitTimer = setTimeout(() => root.classList.remove('is-loader-exiting'), 450);
   }
   // Never wait indefinitely for a model, image, font, or third-party resource.
   const fallback = setTimeout(reveal, 5000);
@@ -86,6 +91,8 @@
     blockContent();
     transitionStarted = Date.now();
     clearTimeout(fallback);
+    clearTimeout(exitTimer);
+    root.classList.remove('is-loader-exiting');
     root.classList.remove('is-loading', 'is-arriving');
     root.classList.add('is-leaving');
     root.style.setProperty('--loader-phase', '0ms');
