@@ -22,6 +22,13 @@
   } catch { /* Navigation also works with storage disabled. */ }
   root.classList.add('is-loading');
   if (arriving) root.classList.add('is-arriving');
+  root.style.setProperty('--loader-phase', `${arriving ? -((Date.now() - transitionStarted) % 1100) : 0}ms`);
+  // Called immediately after the loader markup, before the remaining page is parsed.
+  window.portfolioPrepareLoader = () => {
+    const status = document.querySelector('.site-loader-status');
+    if (status && arriving) status.textContent = pageLabel(location.pathname);
+    root.classList.add('is-loader-ready');
+  };
   let navigating = false;
   let navigationTimer;
 
@@ -33,8 +40,7 @@
   const fallback = setTimeout(reveal, 5000);
 
   function ready() {
-    const status = document.querySelector('.site-loader-status');
-    if (status && arriving) status.textContent = pageLabel(location.pathname);
+    window.portfolioPrepareLoader();
     // One budget includes the outgoing cover, navigation, and incoming hold.
     const minimum = reduced.matches ? 0 : arriving ? 1700 : 2000;
     const elapsed = arriving ? Date.now() - transitionStarted : performance.now() - started;
@@ -62,6 +68,7 @@
     clearTimeout(fallback);
     root.classList.remove('is-loading', 'is-arriving');
     root.classList.add('is-leaving');
+    root.style.setProperty('--loader-phase', '0ms');
     const loader = document.querySelector('.site-loader');
     loader?.setAttribute('aria-hidden', 'false');
     const status = loader?.querySelector('.site-loader-status');
