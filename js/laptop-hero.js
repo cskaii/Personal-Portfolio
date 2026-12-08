@@ -44,6 +44,8 @@ if (container) {
     let ready = false;
     let frame = 0;
     let previousTime = 0;
+    const rgbMaterials = [];
+    let rgbTime = 0;
 
     function resize() {
       const width = container.clientWidth;
@@ -60,6 +62,11 @@ if (container) {
       if (!visible || !ready || document.hidden) return;
       const elapsed = previousTime ? Math.min(time - previousTime, 64) : 16;
       previousTime = time;
+      if (!reducedMotion.matches) rgbTime += elapsed;
+      rgbMaterials.forEach((material, index) => {
+        material.color.setHSL((rgbTime / 6000 + index * 0.13 + 0.5) % 1, 0.9, 0.55);
+        material.emissive.copy(material.color);
+      });
       const easing = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 125);
       current.x += (target.x - current.x) * easing;
       current.y += (target.y - current.y) * easing;
@@ -103,6 +110,77 @@ if (container) {
 
     const loader = new GLTFLoader();
     loader.load(new URL('../models/laptop.glb', import.meta.url).href, (gltf) => {
+      // Predator-inspired details use the existing local model and lightweight meshes.
+      const finishes = {
+        'brushed aluminum': 0x181e29, 'aluminum edge': 0x354254,
+        'aluminum underside': 0x10151e, 'keyboard deck': 0x080e18,
+        'key caps': 0x121a27,
+      };
+      gltf.scene.traverse(part => {
+        if (!part.isMesh || !part.material) return;
+        const color = finishes[part.material.name];
+        if (color !== undefined) {
+          part.material = part.material.clone();
+          part.material.color.setHex(color);
+          part.material.metalness = 0.45;
+          part.material.roughness = 0.4;
+        }
+      });
+      const graphite = new THREE.MeshStandardMaterial({ color: 0x202c3c, metalness: 0.6, roughness: 0.35 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x060b13, roughness: 0.85 });
+      const rgb = [0x24d8fa, 0x536dff, 0xae49ff, 0xf04b98, 0xff7742].map(color =>
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.8, roughness: 0.4 })
+      );
+      rgbMaterials.push(...rgb);
+      function detail(name, size, position, material, rotation = 0) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+        mesh.name = name;
+        mesh.position.set(...position);
+        mesh.rotation.z = rotation;
+        gltf.scene.add(mesh);
+        return mesh;
+      }
+      // A deeper lower shell, dual hinges, and cooling fins give it a gaming silhouette.
+      detail('gaming-lower-shell', [3.29, 0.12, 2.22], [0, -0.80, 0.66], graphite);
+      const oldHinge = gltf.scene.getObjectByName('hinge');
+      if (oldHinge) oldHinge.visible = false;
+      for (const side of [-1, 1]) {
+        detail(`gaming-hinge-${side}`, [.5, .14, .23], [side * 1.12, -.62, -.43], graphite);
+        detail(`side-vent-${side}`, [.028, .10, .72], [side * 1.65, -.78, -.02], dark);
+        for (let index = 0; index < 8; index++) {
+          detail(`cooling-fin-${side}-${index}`, [.038, .078, .024], [side * 1.67, -.775, -.34 + index * .09], graphite);
+        }
+        detail(`rear-exhaust-${side}`, [1.04, .13, .16], [side * .95, -.76, -.52], dark);
+        for (let index = 0; index < 9; index++) {
+          detail(`rear-fin-${side}-${index}`, [.025, .11, .19], [side * .95 - .44 + index * .11, -.76, -.53], graphite);
+        }
+        detail(`lid-slash-${side}`, [.045, 1.15, .012], [side * 1.0, .35, -.505], rgb[0], side * -.25);
+      }
+      // Colored borders beneath each key retain the dark raised keycaps.
+      const keys = [];
+      gltf.scene.traverse(part => { if (/^key-\d+-\d+$/.test(part.name)) keys.push(part); });
+      keys.forEach(part => {
+        part.geometry.computeBoundingBox();
+        const size = part.geometry.boundingBox.getSize(new THREE.Vector3());
+        const zone = Math.min(4, Math.max(0, Math.floor((part.position.x + 1.4) / .56)));
+        detail(`rgb-${part.name}`, [size.x + .02, .009, size.z + .018], [part.position.x, -.59, part.position.z], rgb[zone]);
+      });
+      for (let zone = 0; zone < 5; zone++) {
+        detail(`front-light-${zone}`, [.59, .018, .014], [-1.2 + zone * .6, -.745, 1.798], rgb[zone]);
+      }
+      const badgeCanvas = document.createElement('canvas');
+      badgeCanvas.width = 512; badgeCanvas.height = 64;
+      const badgeContext = badgeCanvas.getContext('2d');
+      badgeContext.font = '600 36px Arial';
+      badgeContext.textAlign = 'center';
+      badgeContext.fillStyle = '#a5c6da';
+      badgeContext.fillText('P R E D A T O R', 256, 46);
+      const badgeTexture = new THREE.CanvasTexture(badgeCanvas);
+      badgeTexture.colorSpace = THREE.SRGBColorSpace;
+      const badge = new THREE.Mesh(new THREE.PlaneGeometry(.65, .08), new THREE.MeshBasicMaterial({ map: badgeTexture, transparent: true }));
+      badge.name = 'predator-inspired-badge';
+      badge.position.set(0, -.55, -.345);
+      gltf.scene.add(badge);
       laptop.add(gltf.scene);
       const display = gltf.scene.getObjectByName('screen-display');
       if (display) display.visible = false;
