@@ -111,12 +111,11 @@ if (mount) {
     }
 
     window.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse') return;
+      if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
       const x = (event.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
       const y = (event.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
       target.y = Math.atan2(x, 1) * 0.16;
       target.x = -Math.atan2(y, 1) * 0.1;
-      if (reducedMotion.matches) start();
     }, { passive: true });
     document.addEventListener('mouseleave', () => {
       target.x = 0;
@@ -125,6 +124,11 @@ if (mount) {
     });
     new ResizeObserver(resize).observe(mount);
     document.addEventListener('visibilitychange', start);
+    reducedMotion.addEventListener('change', () => {
+      target.x = 0;
+      target.y = 0;
+      start();
+    });
     resize();
     start();
   }

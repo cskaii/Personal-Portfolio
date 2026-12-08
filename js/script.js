@@ -3,6 +3,8 @@ const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('#site-nav');
 const dropdowns = [...document.querySelectorAll('.nav-dropdown')];
 function setMenuOpen(open) {
+  if (!open && navigation.contains(document.activeElement)
+      && window.matchMedia('(max-width: 960px)').matches) menuButton.focus();
   menuButton.setAttribute('aria-expanded', String(open));
   navigation.classList.toggle('is-open', open);
   if (!open) closeDropdowns();

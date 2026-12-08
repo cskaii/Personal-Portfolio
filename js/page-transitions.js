@@ -31,8 +31,18 @@
   };
   let navigating = false;
   let navigationTimer;
+  const blockedContent = new Set();
+  function blockContent() {
+    document.querySelectorAll('header.site-header, main, footer.site-footer, .skip-link').forEach(element => {
+      if (element.inert) return;
+      element.inert = true;
+      blockedContent.add(element);
+    });
+  }
 
   function reveal() {
+    blockedContent.forEach(element => { element.inert = false; });
+    blockedContent.clear();
     root.classList.remove('is-loading', 'is-leaving', 'is-arriving');
     document.querySelector('.site-loader')?.setAttribute('aria-hidden', 'true');
   }
@@ -41,6 +51,7 @@
 
   function ready() {
     window.portfolioPrepareLoader();
+    if (root.classList.contains('is-loading')) blockContent();
     // One budget includes the outgoing cover, navigation, and incoming hold.
     const minimum = reduced.matches ? 0 : arriving ? 1700 : 2000;
     const elapsed = arriving ? Date.now() - transitionStarted : performance.now() - started;
@@ -59,11 +70,20 @@
     if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || !routes.has(url.pathname.replace(/\/$/, '') || '/')) return;
-    if (url.pathname === location.pathname && url.search === location.search) return;
+    const samePage = (url.pathname.replace(/\/$/, '') || '/') === (location.pathname.replace(/\/$/, '') || '/')
+      && url.search === location.search;
+    if (samePage) {
+      if (!url.hash) {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+      }
+      return;
+    }
     if (reduced.matches) return;
     event.preventDefault();
     if (navigating) return;
     navigating = true;
+    blockContent();
     transitionStarted = Date.now();
     clearTimeout(fallback);
     root.classList.remove('is-loading', 'is-arriving');

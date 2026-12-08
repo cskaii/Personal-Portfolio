@@ -73,7 +73,7 @@ if (container) {
       laptop.rotation.set(current.x, current.y, 0);
       laptop.position.y = reducedMotion.matches ? 0 : Math.sin(time * 0.0015) * 0.035;
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
+      if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
     }
 
     function start() {
@@ -191,8 +191,8 @@ if (container) {
       screen.position.set(0, 0.34, -0.346);
       laptop.add(screen);
       container.prepend(renderer.domElement);
-      container.style.touchAction = 'none';
-      renderer.domElement.style.touchAction = 'none';
+      container.style.touchAction = 'pan-y';
+      renderer.domElement.style.touchAction = 'pan-y';
       resize();
       ready = true;
       container.classList.add('is-webgl');
@@ -221,6 +221,7 @@ if (container) {
     }
 
     container.addEventListener('pointerdown', (event) => {
+      if (reducedMotion.matches) return;
       if (!ready || event.pointerType === 'mouse' || activePointerId !== null) return;
       activePointerId = event.pointerId;
       dragStart.x = event.clientX;
@@ -233,6 +234,7 @@ if (container) {
     });
 
     window.addEventListener('pointermove', (event) => {
+      if (reducedMotion.matches) return;
       if (event.pointerType === 'mouse') {
         if (activePointerId !== null) return;
         const bounds = renderer.domElement.getBoundingClientRect();
@@ -265,5 +267,10 @@ if (container) {
       if (visible) start();
     }, { threshold: 0 }).observe(container);
     document.addEventListener('visibilitychange', start);
+    reducedMotion.addEventListener('change', () => {
+      activePointerId = null;
+      Object.assign(target, resting);
+      start();
+    });
   }
 }

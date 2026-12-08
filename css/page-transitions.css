@@ -2,6 +2,12 @@
 .brand { display: inline-flex; align-items: center; flex: 0 0 64px; min-width: 64px; min-height: 44px; }
 .brand svg { display: block; width: 64px; height: 42px; flex: none; }
 .footer-brand img { width: 56px; height: auto; }
+@media (max-width: 380px) {
+  .brand { flex-basis: 56px; min-width: 56px; }
+  .brand svg { width: 56px; }
+  .js .menu-toggle { padding-inline: 8px; }
+  .header-resume { padding-inline: 8px; font-size: .8125rem; }
+}
 .site-loader {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
   background: #101b30; color: #f0f6ff; opacity: 0; visibility: hidden;
