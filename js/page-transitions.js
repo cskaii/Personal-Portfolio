@@ -3,9 +3,21 @@
   const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const started = performance.now();
+  const pageNames = new Map([
+    ['/', 'Home'], ['/experience', 'Work Experience'], ['/cca', 'CCA Experience'],
+    ['/volunteering', 'Volunteering Experience'], ['/competitions', 'Competition Experience'],
+    ['/awards', 'Awards & Certifications'], ['/contact', 'Contact'],
+  ]);
+  const pageLabel = pathname => `Loading ${pageNames.get(pathname.replace(/\/$/, '') || '/') || 'page'}`;
   let arriving = false;
+  let transitionStarted = 0;
   try {
-    arriving = sessionStorage.getItem('portfolio-page-transition') === '1';
+    const stored = JSON.parse(sessionStorage.getItem('portfolio-page-transition') || 'null');
+    if (stored && Number.isFinite(stored.startedAt)) {
+      const age = Date.now() - stored.startedAt;
+      arriving = age >= 0 && age < 15000;
+      if (arriving) transitionStarted = stored.startedAt;
+    }
     sessionStorage.removeItem('portfolio-page-transition');
   } catch { /* Navigation also works with storage disabled. */ }
   root.classList.add('is-loading');
@@ -21,16 +33,20 @@
   const fallback = setTimeout(reveal, 5000);
 
   function ready() {
-    const minimum = reduced.matches ? 0 : arriving ? 1200 : 2000;
+    const status = document.querySelector('.site-loader-status');
+    if (status && arriving) status.textContent = pageLabel(location.pathname);
+    // One budget includes the outgoing cover, navigation, and incoming hold.
+    const minimum = reduced.matches ? 0 : arriving ? 1700 : 2000;
+    const elapsed = arriving ? Date.now() - transitionStarted : performance.now() - started;
     setTimeout(() => {
       if (!navigating) reveal();
       clearTimeout(fallback);
-    }, Math.max(0, minimum - (performance.now() - started)));
+    }, Math.max(0, minimum - elapsed));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, { once: true });
   else ready();
 
-  const routes = new Set(['/', '/experience', '/cca', '/volunteering', '/competitions', '/awards', '/contact']);
+  const routes = new Set(pageNames.keys());
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href]');
@@ -42,15 +58,16 @@
     event.preventDefault();
     if (navigating) return;
     navigating = true;
+    transitionStarted = Date.now();
     clearTimeout(fallback);
     root.classList.remove('is-loading', 'is-arriving');
     root.classList.add('is-leaving');
     const loader = document.querySelector('.site-loader');
     loader?.setAttribute('aria-hidden', 'false');
     const status = loader?.querySelector('.site-loader-status');
-    if (status) status.textContent = 'Opening page';
+    if (status) status.textContent = pageLabel(url.pathname);
     navigationTimer = setTimeout(() => {
-      try { sessionStorage.setItem('portfolio-page-transition', '1'); } catch {}
+      try { sessionStorage.setItem('portfolio-page-transition', JSON.stringify({ startedAt: transitionStarted })); } catch {}
       location.assign(url.href);
     }, 500);
   });
