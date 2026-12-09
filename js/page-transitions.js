@@ -43,6 +43,7 @@
   };
   let navigating = false;
   let navigationTimer;
+  let navigationRecovery;
   let exitTimer;
   let prepared = false;
   const blockedContent = new Set();
@@ -124,6 +125,13 @@
     if (status) status.textContent = pageLabel(url.pathname);
     navigationTimer = setTimeout(() => {
       try { sessionStorage.setItem('portfolio-page-transition', JSON.stringify({ startedAt: transitionStarted })); } catch {}
+      // If the browser cancels navigation, the old document must remain usable.
+      clearTimeout(navigationRecovery);
+      navigationRecovery = setTimeout(() => {
+        navigating = false;
+        try { sessionStorage.removeItem('portfolio-page-transition'); } catch {}
+        reveal();
+      }, 8000);
       location.assign(url.href);
     }, 500);
   });
@@ -131,6 +139,7 @@
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     clearTimeout(navigationTimer);
+    clearTimeout(navigationRecovery);
     navigating = false;
     reveal();
   });
