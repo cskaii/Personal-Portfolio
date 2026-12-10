@@ -102,7 +102,8 @@
     if (samePage) {
       if (!url.hash) {
         event.preventDefault();
-        window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+        if (window.portfolioSmoother) window.portfolioSmoother.scrollTo(0, true);
+        else window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
       }
       return;
     }

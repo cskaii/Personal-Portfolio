@@ -58,20 +58,21 @@
         tween.progress(element.getBoundingClientRect().top < window.innerHeight ? 1 : 0).pause();
       }));
       restoreContent = context.resetVisible;
-      let lastY = window.scrollY;
+      const visibleScrollY = () => window.portfolioSmoother?.scrollTop() ?? window.scrollY;
+      let lastY = visibleScrollY();
       let armed = false;
       let refreshing = false;
-      const armFrame = requestAnimationFrame(() => { lastY = window.scrollY; armed = true; });
+      const armFrame = requestAnimationFrame(() => { lastY = visibleScrollY(); armed = true; });
       const refreshStart = () => { refreshing = true; };
       const refreshEnd = () => {
-        lastY = window.scrollY;
+        lastY = visibleScrollY();
         refreshing = false;
         history.scrollRestoration = 'auto';
       };
       ScrollTrigger.addEventListener('refreshInit', refreshStart);
       ScrollTrigger.addEventListener('refresh', refreshEnd);
       context.add('updateViewport', () => {
-        const nextY = window.scrollY;
+        const nextY = visibleScrollY();
         const delta = nextY - lastY;
         lastY = nextY;
         if (!armed || refreshing || Math.abs(delta) < 0.5) return;
@@ -87,6 +88,7 @@
         start: 0, end: () => Math.max(1, ScrollTrigger.maxScroll(window)),
         onUpdate: context.updateViewport
       });
+      document.addEventListener('portfolio:scroll', context.updateViewport);
       const showFocused = event => animations.forEach(({ element, tween }) => {
         if (element.contains(event.target)) tween.progress(1).pause();
       });
@@ -94,6 +96,7 @@
       return () => {
         if (restoreContent === context.resetVisible) restoreContent = () => {};
         cancelAnimationFrame(armFrame);
+        document.removeEventListener('portfolio:scroll', context.updateViewport);
         document.removeEventListener('focusin', showFocused);
         ScrollTrigger.removeEventListener('refreshInit', refreshStart);
         ScrollTrigger.removeEventListener('refresh', refreshEnd);
