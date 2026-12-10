@@ -4,7 +4,7 @@
   let startFrame;
   let loaded = document.readyState === 'complete';
   let restoreContent = () => {};
-  let saveFrame;
+  let saveTimer;
   const positionKey = 'portfolio-scroll-position:' + location.pathname + location.search;
   const navigationType = performance.getEntriesByType('navigation')[0]?.type;
   let savedY;
@@ -14,16 +14,19 @@
   } catch { /* Native restoration remains available if storage is disabled. */ }
   function restorePosition() {
     if (savedY !== undefined && (navigationType === 'reload' || navigationType === 'back_forward')) {
-      window.scrollTo({ top: savedY, behavior: 'instant' });
+      if (window.portfolioSmoother) window.portfolioSmoother.scrollTop(savedY);
+      else window.scrollTo({ top: savedY, behavior: 'instant' });
     }
   }
   function savePosition() {
+    clearTimeout(saveTimer);
     if (!initialized) return;
-    try { sessionStorage.setItem(positionKey, String(window.scrollY)); } catch {}
+    try { sessionStorage.setItem(positionKey, String(window.portfolioSmoother?.scrollTop() ?? window.scrollY)); } catch {}
   }
   window.addEventListener('scroll', () => {
-    cancelAnimationFrame(saveFrame);
-    saveFrame = requestAnimationFrame(savePosition);
+    // Storage is synchronous: save once scrolling settles, rather than every frame.
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(savePosition, 150);
   }, { passive: true });
   window.addEventListener('pagehide', savePosition);
   if (document.readyState !== 'loading') restorePosition();
@@ -45,8 +48,9 @@
         'main .learning-note, main .contact-page-details, main .contact-form-panel, main .skills-grid, main .project-card'
       )];
       const units = candidates.filter(element => !candidates.some(parent => parent !== element && parent.contains(element)));
-      const animations = units.map(element => {
-        const shown = element.getBoundingClientRect().top < window.innerHeight;
+      const initialVisibility = units.map(element => element.getBoundingClientRect().top < window.innerHeight);
+      const animations = units.map((element, index) => {
+        const shown = initialVisibility[index];
         const tween = gsap.fromTo(element, { opacity: 0, y: 12 }, {
           opacity: 1, y: 0, duration: 0.45, ease: 'power2.out', paused: true
         });
@@ -54,9 +58,12 @@
         tween.progress(shown ? 1 : 0).pause();
         return { element, tween };
       });
-      context.add('resetVisible', () => animations.forEach(({ element, tween }) => {
-        tween.progress(element.getBoundingClientRect().top < window.innerHeight ? 1 : 0).pause();
-      }));
+      const readVisibility = () => animations.map(({ element }) =>
+        element.getBoundingClientRect().top < window.innerHeight || element.contains(document.activeElement));
+      context.add('resetVisible', () => {
+        const visible = readVisibility();
+        animations.forEach(({ tween }, index) => tween.progress(visible[index] ? 1 : 0).pause());
+      });
       restoreContent = context.resetVisible;
       const visibleScrollY = () => window.portfolioSmoother?.scrollTop() ?? window.scrollY;
       let lastY = visibleScrollY();
@@ -74,21 +81,29 @@
       context.add('updateViewport', () => {
         const nextY = visibleScrollY();
         const delta = nextY - lastY;
-        lastY = nextY;
         if (!armed || refreshing || Math.abs(delta) < 0.5) return;
-        animations.forEach(({ element, tween }) => {
+        lastY = nextY;
+        const visible = readVisibility();
+        animations.forEach(({ tween }, index) => {
           // Reversing scroll direction must never hide text still on screen.
           // Reset a block only after it has moved completely below the viewport.
-          const rect = element.getBoundingClientRect();
-          if (rect.top < window.innerHeight || element.contains(document.activeElement)) tween.play();
+          if (visible[index]) tween.play();
           else tween.reverse();
         });
       });
+      let viewportFrame;
+      const scheduleViewport = () => {
+        if (viewportFrame) return;
+        viewportFrame = requestAnimationFrame(() => {
+          viewportFrame = 0;
+          context.updateViewport();
+        });
+      };
       ScrollTrigger.create({
         start: 0, end: () => Math.max(1, ScrollTrigger.maxScroll(window)),
-        onUpdate: context.updateViewport
+        onUpdate: scheduleViewport
       });
-      document.addEventListener('portfolio:scroll', context.updateViewport);
+      document.addEventListener('portfolio:scroll', scheduleViewport);
       const showFocused = event => animations.forEach(({ element, tween }) => {
         if (element.contains(event.target)) tween.progress(1).pause();
       });
@@ -96,7 +111,8 @@
       return () => {
         if (restoreContent === context.resetVisible) restoreContent = () => {};
         cancelAnimationFrame(armFrame);
-        document.removeEventListener('portfolio:scroll', context.updateViewport);
+        cancelAnimationFrame(viewportFrame);
+        document.removeEventListener('portfolio:scroll', scheduleViewport);
         document.removeEventListener('focusin', showFocused);
         ScrollTrigger.removeEventListener('refreshInit', refreshStart);
         ScrollTrigger.removeEventListener('refresh', refreshEnd);

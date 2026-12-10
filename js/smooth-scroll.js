@@ -19,20 +19,29 @@
 
   gsap.matchMedia().add('(min-width: 961px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
     const y = window.scrollY;
-    const sizeHeader = () => root.style.setProperty('--smooth-header-height', `${header.offsetHeight}px`);
+    let headerHeight;
+    const sizeHeader = () => {
+      const height = header.offsetHeight;
+      if (height === headerHeight) return;
+      headerHeight = height;
+      root.style.setProperty('--smooth-header-height', `${height}px`);
+    };
     sizeHeader();
     root.classList.add('has-smooth-scroll');
     const smoother = ScrollSmoother.create({
-      wrapper, content, smooth: .8, smoothTouch: false, effects: false,
+      wrapper, content, smooth: .45, smoothTouch: false, effects: false,
       onUpdate: () => document.dispatchEvent(new Event('portfolio:scroll')),
     });
     window.portfolioSmoother = smoother;
     smoother.scrollTop(y);
-    const observer = new ResizeObserver(sizeHeader);
-    observer.observe(header);
+    const observer = window.ResizeObserver ? new ResizeObserver(sizeHeader) : null;
+    observer?.observe(header);
 
     // Keep the image viewer's own zoom/pan scroll independent of page scrolling.
-    const syncDialog = () => smoother.paused(document.body.classList.contains('viewer-open'));
+    const syncDialog = () => {
+      const paused = document.body.classList.contains('viewer-open');
+      if (smoother.paused() !== paused) smoother.paused(paused);
+    };
     const dialogObserver = new MutationObserver(syncDialog);
     dialogObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     syncDialog();
@@ -72,7 +81,7 @@
 
     return () => {
       const position = smoother.scrollTop();
-      observer.disconnect();
+      observer?.disconnect();
       dialogObserver.disconnect();
       document.removeEventListener('click', followAnchor);
       window.removeEventListener('hashchange', followHash);
