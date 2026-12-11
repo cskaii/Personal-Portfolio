@@ -163,15 +163,29 @@ document.querySelectorAll('a[href*="Pictures/"], a[href*="Certification and Comp
   });
 });
 
-viewerClose.addEventListener('click', () => viewer.close());
-viewer.addEventListener('click', (event) => {
-  if (event.target === viewer) viewer.close();
-});
-viewer.addEventListener('close', () => {
+function cleanupViewer() {
+  // A queued close event from an older image must not reset a newly opened viewer.
+  if (viewer.open) return;
   document.body.classList.remove('viewer-open');
   viewerImage.removeAttribute('src');
-  lastFocusedElement?.focus();
+  const focusTarget = lastFocusedElement;
+  lastFocusedElement = null;
+  focusTarget?.focus({ preventScroll: true });
+}
+function closeViewer() {
+  viewer.close();
+  // Native close events are queued; release ScrollSmoother's lock immediately.
+  cleanupViewer();
+}
+viewerClose.addEventListener('click', closeViewer);
+viewer.addEventListener('click', (event) => {
+  if (event.target === viewer) closeViewer();
 });
+viewer.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeViewer();
+});
+viewer.addEventListener('close', cleanupViewer);
 
 document.querySelector('#year').textContent = new Date().getFullYear();
 

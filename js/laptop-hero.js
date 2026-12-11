@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
+import { createPhoenixPreview } from './phoenix-preview.js?v=3';
 
 const container = document.querySelector('.laptop-scene');
 
@@ -46,6 +47,19 @@ if (container) {
     let previousTime = 0;
     const rgbMaterials = [];
     let rgbTime = 0;
+    let gameplay = null;
+    let screenMaterial = null;
+    let modelFailed = false;
+    createPhoenixPreview(renderer).then(game => {
+      if (modelFailed) { game.dispose(); return; }
+      gameplay = game;
+      if (screenMaterial) {
+        screenMaterial.map.dispose();
+        screenMaterial.map = game.texture;
+        screenMaterial.needsUpdate = true;
+      }
+      start();
+    }).catch(error => console.warn('Phoenix preview unavailable:', error));
 
     function resize() {
       const width = container.clientWidth;
@@ -72,6 +86,10 @@ if (container) {
       current.y += (target.y - current.y) * easing;
       laptop.rotation.set(current.x, current.y, 0);
       laptop.position.y = reducedMotion.matches ? 0 : Math.sin(time * 0.0015) * 0.035;
+      if (gameplay) {
+        if (!reducedMotion.matches) gameplay.update(elapsed / 1000);
+        gameplay.render();
+      }
       renderer.render(scene, camera);
       if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
     }
@@ -184,9 +202,9 @@ if (container) {
       laptop.add(gltf.scene);
       const display = gltf.scene.getObjectByName('screen-display');
       if (display) display.visible = false;
+      screenMaterial = new THREE.MeshBasicMaterial({ map: gameplay?.texture ?? makeTerminal(), side: THREE.DoubleSide, toneMapped: false });
       const screen = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.78, 1.59),
-        new THREE.MeshBasicMaterial({ map: makeTerminal(), side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(2.78, 1.59), screenMaterial
       );
       screen.position.set(0, 0.34, -0.346);
       laptop.add(screen);
@@ -199,6 +217,8 @@ if (container) {
       start();
     }, undefined, (error) => {
       console.warn('3D laptop model could not load:', error);
+      modelFailed = true;
+      gameplay?.dispose();
       renderer.dispose();
     });
 
