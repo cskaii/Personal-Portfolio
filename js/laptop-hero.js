@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { createPhoenixPreview } from './phoenix-preview.js?v=3';
+import { createPhoenixPreview } from './phoenix-preview.js?v=8';
 
 const container = document.querySelector('.laptop-scene');
 
@@ -50,7 +50,7 @@ if (container) {
     let gameplay = null;
     let screenMaterial = null;
     let modelFailed = false;
-    createPhoenixPreview(renderer).then(game => {
+    createPhoenixPreview(renderer, start).then(game => {
       if (modelFailed) { game.dispose(); return; }
       gameplay = game;
       if (screenMaterial) {

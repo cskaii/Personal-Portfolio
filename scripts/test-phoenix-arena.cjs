@@ -98,7 +98,37 @@ test('Run It Back returns to the recorded position with full health after expiry
   assert(game.position.distanceTo(anchor) < .001); game.dispose();
 });
 
-test('two complete attract loops keep every transform finite and GPU object counts bounded', async () => {
+test('preview has one first-person player, four allies and five rivals, with round-based scoring', async () => {
+  const { game, tick } = await setup(true, 0);
+  const roster = new Set();
+  game.scene.traverse(object => {
+    if (object.userData.bot) roster.add(object.userData.bot);
+  });
+  const members = [...roster];
+  assert.equal(members.filter(bot => bot.ally).length, 4);
+  assert.equal(members.filter(bot => !bot.ally).length, 5);
+  const names = ally => members.filter(bot => bot.ally === ally).map(bot => bot.name).sort();
+  assert.deepEqual(names(true), ['Neon', 'Raze', 'Reyna', 'Skye']);
+  assert.deepEqual(names(false), ['Iso', 'Neon', 'Raze', 'Reyna', 'Skye']);
+  const match = game.state.match;
+  let teammateHit = false, opponentHit = false;
+  for (let i = 0; i < 900 && !match.result; i++) {
+    tick(.025);
+    teammateHit ||= members.some(bot => !bot.ally && bot.hp < 150 && game.state.ammo === 25);
+    opponentHit ||= members.some(bot => bot.ally && bot.hp < 150);
+  }
+  assert(teammateHit && opponentHit);
+  assert.equal(match.score[0] + match.score[1], 1);
+  assert(match.feed.length > 0);
+  tick(2.3);
+  assert.equal(match.result, '');
+  assert.equal(match.score[0] + match.score[1], 1);
+  assert(members.every(bot => bot.hp === 150 && bot.root.visible));
+  assert.equal(game.state.health, 100);
+  game.dispose();
+});
+
+test('multiple preview rounds keep every transform finite and GPU object counts bounded', async () => {
   const { game, tick } = await setup(true);
   let peak = 0;
   for (let i = 0; i < 52; i++) { tick(1); game.render(); peak = Math.max(peak, game.scene.children.length); }
