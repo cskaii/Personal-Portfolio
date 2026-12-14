@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
-import { createPhoenixPreview } from './phoenix-preview.js?v=8';
 
 const container = document.querySelector('.laptop-scene');
 
@@ -12,7 +11,6 @@ if (container) {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   } catch (error) {
     console.warn('3D laptop renderer unavailable:', error);
-    // The CSS laptop remains visible when WebGL is unavailable.
   }
 
   if (renderer) {
@@ -47,19 +45,7 @@ if (container) {
     let previousTime = 0;
     const rgbMaterials = [];
     let rgbTime = 0;
-    let gameplay = null;
-    let screenMaterial = null;
-    let modelFailed = false;
-    createPhoenixPreview(renderer, start).then(game => {
-      if (modelFailed) { game.dispose(); return; }
-      gameplay = game;
-      if (screenMaterial) {
-        screenMaterial.map.dispose();
-        screenMaterial.map = game.texture;
-        screenMaterial.needsUpdate = true;
-      }
-      start();
-    }).catch(error => console.warn('Phoenix preview unavailable:', error));
+    const terminal = makeTerminal();
 
     function resize() {
       const width = container.clientWidth;
@@ -71,9 +57,11 @@ if (container) {
       if (ready && !frame) renderer.render(scene, camera);
     }
 
+    const paused = () => document.hidden || document.documentElement.classList.contains('is-leaving');
+
     function animate(time) {
       frame = 0;
-      if (!visible || !ready || document.hidden) return;
+      if (!visible || !ready || paused()) return;
       const elapsed = previousTime ? Math.min(time - previousTime, 64) : 16;
       previousTime = time;
       if (!reducedMotion.matches) rgbTime += elapsed;
@@ -85,17 +73,18 @@ if (container) {
       current.x += (target.x - current.x) * easing;
       current.y += (target.y - current.y) * easing;
       laptop.rotation.set(current.x, current.y, 0);
-      laptop.position.y = reducedMotion.matches ? 0 : Math.sin(time * 0.0015) * 0.035;
-      if (gameplay) {
-        if (!reducedMotion.matches) gameplay.update(elapsed / 1000);
-        gameplay.render();
-      }
+      laptop.position.y = reducedMotion.matches ? 0 : Math.sin(rgbTime * 0.0015) * 0.035;
+      terminal.draw(rgbTime, reducedMotion.matches);
       renderer.render(scene, camera);
+      // Keep the matching preview in place until the first frame is drawn.
+      if (!container.classList.contains('is-webgl')) {
+        container.classList.add('is-webgl');
+      }
       if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
     }
 
     function start() {
-      if (ready && visible && !document.hidden && !frame) {
+      if (ready && visible && !paused() && !frame) {
         previousTime = 0;
         frame = requestAnimationFrame(animate);
       }
@@ -103,27 +92,69 @@ if (container) {
 
     function makeTerminal() {
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = 600;
+      canvas.width = 768;
+      canvas.height = 440;
       const context = canvas.getContext('2d');
-      context.fillStyle = '#050e0a';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.font = '34px Consolas, monospace';
-      const lines = [
-        ['#80eda1', 'analyst@linux:~$ nmap -sV lab.local'],
-        ['#a8d8b2', 'PORT     STATE SERVICE'],
-        ['#a8d8b2', '22/tcp   open  ssh'],
-        ['#a8d8b2', '80/tcp   open  http'],
-        ['#80eda1', 'analyst@linux:~$ _'],
-      ];
-      lines.forEach(([color, line], index) => {
-        context.fillStyle = color;
-        context.fillText(line, 42, 78 + index * 79);
-      });
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      return texture;
+      texture.generateMipmaps = false;
+      texture.minFilter = THREE.LinearFilter;
+
+      // A scripted CTF transcript. Only upload a new texture when the text changes.
+      const prompt = 'csk@linux:~$ ';
+      const frames = [];
+      const history = [];
+      let duration = 0;
+      function add(text, delay, color = '#a7cbbf', { cursor = false, transient = false } = {}) {
+        frames.push({ at: duration, lines: [...history.slice(-6), { text, color }], cursor });
+        duration += delay;
+        if (!cursor && !transient) history.push({ text, color });
+      }
+      function type(command) {
+        for (let i = 0; i < command.length; i++) {
+          add(prompt + command.slice(0, i), i ? 95 : 420, '#79ffaf', { cursor: true });
+        }
+        add(prompt + command, 380, '#79ffaf');
+      }
+      add('Linux  /  CTF sandbox', 300, '#73dfff');
+      add('Session ready.', 350);
+      type('./puzzle');
+      add('[+] Loading encrypted file', 420);
+      add('    4f 70 65 6e 20 43 54 46', 440);
+      add('[+] Key found', 430);
+      for (let i = 1; i <= 10; i++) {
+        add('[' + '#'.repeat(i) + '.'.repeat(10 - i) + '] ' + i * 10 + '%', 125, '#73dfff', { transient: i < 10 });
+      }
+      add('[+] Unlocked flag.txt', 650);
+      type('cat flag.txt');
+      add('CTF{access_granted}', 1000, '#ffe38a');
+      const finalFrame = frames.length;
+      add(prompt, 1800, '#79ffaf', { cursor: true });
+      type('clear');
+
+      let previous;
+      let blink;
+      function draw(time, reduced) {
+        const frame = reduced ? frames[finalFrame] : frames.findLast(item => item.at <= time % duration);
+        const cursor = frame.cursor && (reduced || time % 1000 < 550);
+        if (frame === previous && cursor === blink) return;
+        previous = frame;
+        blink = cursor;
+        context.fillStyle = '#04110e';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.font = 'bold 34px Consolas, "Courier New", monospace';
+        frame.lines.forEach(({ text, color }, index) => {
+          context.fillStyle = color;
+          const y = 59 + index * 57;
+          context.fillText(text, 30, y);
+          if (cursor && index === frame.lines.length - 1) {
+            context.fillRect(30 + context.measureText(text).width, y - 28, 17, 33);
+          }
+        });
+        texture.needsUpdate = true;
+      }
+      draw(0, reducedMotion.matches);
+      return { texture, draw };
     }
 
     const loader = new GLTFLoader();
@@ -202,7 +233,7 @@ if (container) {
       laptop.add(gltf.scene);
       const display = gltf.scene.getObjectByName('screen-display');
       if (display) display.visible = false;
-      screenMaterial = new THREE.MeshBasicMaterial({ map: gameplay?.texture ?? makeTerminal(), side: THREE.DoubleSide, toneMapped: false });
+      const screenMaterial = new THREE.MeshBasicMaterial({ map: terminal.texture, side: THREE.DoubleSide, toneMapped: false });
       const screen = new THREE.Mesh(
         new THREE.PlaneGeometry(2.78, 1.59), screenMaterial
       );
@@ -213,12 +244,11 @@ if (container) {
       renderer.domElement.style.touchAction = 'pan-y';
       resize();
       ready = true;
-      container.classList.add('is-webgl');
       start();
     }, undefined, (error) => {
       console.warn('3D laptop model could not load:', error);
-      modelFailed = true;
-      gameplay?.dispose();
+      renderer.domElement.remove();
+      terminal.texture.dispose();
       renderer.dispose();
     });
 
@@ -287,6 +317,7 @@ if (container) {
       if (visible) start();
     }, { threshold: 0 }).observe(container);
     document.addEventListener('visibilitychange', start);
+    new MutationObserver(start).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     reducedMotion.addEventListener('change', () => {
       activePointerId = null;
       Object.assign(target, resting);

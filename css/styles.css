@@ -159,6 +159,8 @@ section[id], article[id] { scroll-margin-top: 0; }
 .laptop-stage { position: relative; display: grid; place-items: center; min-width: 0; height: 340px; isolation: isolate; }
 .laptop-glow { position: absolute; width: 330px; height: 245px; border-radius: 50%; background: #47a7ff22; filter: blur(52px); pointer-events: none; }
 .laptop-scene { position: relative; width: min(100%, 390px); height: 310px; perspective: 900px; user-select: none; }
+.laptop-preview { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100%; width: auto; max-width: none; }
+.laptop-preview + .laptop-float, .laptop-scene.is-webgl .laptop-preview { display: none; }
 .laptop-scene canvas { display: block; width: 100%; height: 100%; }
 .laptop-scene.is-webgl { touch-action: pan-y; }
 .laptop-scene.is-webgl .laptop-float { display: none; }
