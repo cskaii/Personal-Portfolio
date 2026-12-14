@@ -99,17 +99,17 @@ section[id], article[id] { scroll-margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-copy.is-intro-pending > * { visibility: hidden; }
   .hero-copy.is-intro-playing {
-    --name-start: 220ms;
-    --letter-step: 45ms;
-    --letter-duration: 560ms;
+    --name-start: 180ms;
+    --letter-step: 36ms;
+    --letter-duration: 450ms;
     --name-end: calc(var(--name-start) + var(--last-letter) * var(--letter-step) + var(--letter-duration));
   }
   .is-intro-playing > :is(.hero-overline, .hero-story, .hero-course, .hero-actions) {
-    animation: hero-copy-enter 420ms ease-out backwards;
+    animation: hero-copy-enter 340ms ease-out backwards;
   }
   .is-intro-playing > .hero-story { animation-delay: var(--name-end); }
-  .is-intro-playing > .hero-course { animation-delay: calc(var(--name-end) + 90ms); }
-  .is-intro-playing > .hero-actions { animation-delay: calc(var(--name-end) + 180ms); }
+  .is-intro-playing > .hero-course { animation-delay: calc(var(--name-end) + 72ms); }
+  .is-intro-playing > .hero-actions { animation-delay: calc(var(--name-end) + 144ms); }
   .is-intro-playing .hero-name-letter {
     animation: hero-name-enter var(--letter-duration) cubic-bezier(.2, .75, .25, 1) backwards;
     animation-delay: calc(var(--name-start) + var(--letter-index) * var(--letter-step));
