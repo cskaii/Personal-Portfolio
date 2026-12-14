@@ -256,7 +256,7 @@ if (container) {
     window.addEventListener('pointermove', (event) => {
       if (reducedMotion.matches) return;
       if (event.pointerType === 'mouse') {
-        if (activePointerId !== null) return;
+        if (!visible || activePointerId !== null) return;
         const bounds = renderer.domElement.getBoundingClientRect();
         const dx = event.clientX - (bounds.left + bounds.width / 2);
         const dy = event.clientY - (bounds.top + bounds.height * 0.48);

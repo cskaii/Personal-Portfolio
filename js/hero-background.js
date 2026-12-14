@@ -16,7 +16,7 @@ if (mount) {
     camera.position.z = 10;
     const field = new THREE.Group();
     scene.add(field);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.setAttribute('aria-hidden', 'true');
     mount.append(renderer.domElement);
