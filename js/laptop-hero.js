@@ -45,6 +45,7 @@ if (container) {
     let previousTime = 0;
     const rgbMaterials = [];
     let rgbTime = 0;
+    let terminalTime = 0;
     const terminal = makeTerminal();
 
     function resize() {
@@ -57,11 +58,11 @@ if (container) {
       if (ready && !frame) renderer.render(scene, camera);
     }
 
-    const paused = () => document.hidden || document.documentElement.classList.contains('is-leaving');
+    let pendingMouse = null;
 
     function animate(time) {
       frame = 0;
-      if (!visible || !ready || paused()) return;
+      if (!visible || !ready || document.hidden) return;
       const elapsed = previousTime ? Math.min(time - previousTime, 64) : 16;
       previousTime = time;
       if (!reducedMotion.matches) rgbTime += elapsed;
@@ -69,12 +70,24 @@ if (container) {
         material.color.setHSL((rgbTime / 6000 + index * 0.13 + 0.5) % 1, 0.9, 0.55);
         material.emissive.copy(material.color);
       });
+      // Sample the latest pointer once per frame, even on high polling rate mice.
+      if (pendingMouse) {
+        const bounds = container.getBoundingClientRect();
+        const dx = pendingMouse.clientX - (bounds.left + bounds.width / 2);
+        const dy = pendingMouse.clientY - (bounds.top + bounds.height * 0.48);
+        setTargetFromOffset(dx, dy, 0.85, 0.35, 0.65, -0.45, bounds);
+        pendingMouse = null;
+      }
       const easing = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 125);
       current.x += (target.x - current.x) * easing;
       current.y += (target.y - current.y) * easing;
       laptop.rotation.set(current.x, current.y, 0);
       laptop.position.y = reducedMotion.matches ? 0 : Math.sin(rgbTime * 0.0015) * 0.035;
-      terminal.draw(rgbTime, reducedMotion.matches);
+      // Keep the opening line visible until the loader has fully faded.
+      if (!reducedMotion.matches && !document.documentElement.matches('.is-loading, .is-loader-exiting')) {
+        terminalTime += elapsed;
+      }
+      terminal.draw(terminalTime, reducedMotion.matches);
       renderer.render(scene, camera);
       // Keep the matching preview in place until the first frame is drawn.
       if (!container.classList.contains('is-webgl')) {
@@ -84,7 +97,7 @@ if (container) {
     }
 
     function start() {
-      if (ready && visible && !paused() && !frame) {
+      if (ready && visible && !document.hidden && !frame) {
         previousTime = 0;
         frame = requestAnimationFrame(animate);
       }
@@ -240,7 +253,6 @@ if (container) {
       screen.position.set(0, 0.34, -0.346);
       laptop.add(screen);
       container.prepend(renderer.domElement);
-      container.style.touchAction = 'pan-y';
       renderer.domElement.style.touchAction = 'pan-y';
       resize();
       ready = true;
@@ -255,8 +267,7 @@ if (container) {
     let activePointerId = null;
     const dragStart = { x: 0, y: 0 };
 
-    function setTargetFromOffset(dx, dy, depthScale, distanceScale, yawScale, pitchScale) {
-      const bounds = renderer.domElement.getBoundingClientRect();
+    function setTargetFromOffset(dx, dy, depthScale, distanceScale, yawScale, pitchScale, bounds = container.getBoundingClientRect()) {
       // Use the pointer's distance as a virtual depth so the tilt eases smoothly from center.
       const distance = Math.hypot(dx, dy);
       const depth = Math.max(bounds.width, bounds.height, 1) * depthScale + distance * distanceScale;
@@ -266,13 +277,16 @@ if (container) {
 
     function resetDrag(event) {
       if (event.pointerId !== activePointerId) return;
+      pendingMouse = null;
       activePointerId = null;
       Object.assign(target, resting);
     }
 
+    container.style.touchAction = 'pan-y';
     container.addEventListener('pointerdown', (event) => {
       if (reducedMotion.matches) return;
-      if (!ready || event.pointerType === 'mouse' || activePointerId !== null) return;
+      if (event.pointerType === 'mouse' || activePointerId !== null) return;
+      pendingMouse = null;
       activePointerId = event.pointerId;
       dragStart.x = event.clientX;
       dragStart.y = event.clientY;
@@ -287,10 +301,7 @@ if (container) {
       if (reducedMotion.matches) return;
       if (event.pointerType === 'mouse') {
         if (!visible || activePointerId !== null) return;
-        const bounds = renderer.domElement.getBoundingClientRect();
-        const dx = event.clientX - (bounds.left + bounds.width / 2);
-        const dy = event.clientY - (bounds.top + bounds.height * 0.48);
-        setTargetFromOffset(dx, dy, 0.85, 0.35, 0.65, -0.45);
+        pendingMouse = event;
         return;
       }
       if (event.pointerId !== activePointerId) return;
@@ -308,17 +319,19 @@ if (container) {
     window.addEventListener('pointercancel', resetDrag);
     container.addEventListener('lostpointercapture', resetDrag);
     document.addEventListener('mouseleave', () => {
+      pendingMouse = null;
       if (activePointerId === null) Object.assign(target, resting);
     });
 
     new ResizeObserver(resize).observe(container);
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      if (!visible) pendingMouse = null;
       if (visible) start();
     }, { threshold: 0 }).observe(container);
     document.addEventListener('visibilitychange', start);
-    new MutationObserver(start).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     reducedMotion.addEventListener('change', () => {
+      pendingMouse = null;
       activePointerId = null;
       Object.assign(target, resting);
       start();

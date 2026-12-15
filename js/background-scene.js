@@ -140,6 +140,5 @@ if (typeof document === 'undefined') {
   self.onmessage = ({ data }) => {
     if (data.canvas) update = createBackground(data.canvas, data.pixelRatio);
     update(data);
-    if (data.canvas) requestAnimationFrame(() => self.postMessage("ready"));
   };
 }
