@@ -46,7 +46,9 @@ function startBackground(mount) {
 }
 
 // Creating the first GPU context can stall compositing even in a worker.
-// Let the loader finish painting before starting either WebGL scene.
+// Wait for the text entrance, excluding the continuous letter wave.
+let introReady = !document.querySelector('.hero-copy');
+let waitingForIntro = false;
 let refresh;
 let laptopStarted = false;
 let backgroundReady = false;
@@ -66,6 +68,21 @@ function scheduleLaptop() {
 function syncVisibility() {
   if (refresh) refresh();
   if (covered()) return;
+  if (!introReady && !motion.matches) {
+    if (!waitingForIntro) {
+      waitingForIntro = true;
+      requestAnimationFrame(async () => {
+        const copy = document.querySelector('.hero-copy');
+        const animations = copy?.getAnimations?.({ subtree: true }) ?? [];
+        const entrance = animations.filter(a =>
+          a.animationName === 'hero-copy-enter' || a.animationName === 'hero-name-enter');
+        await Promise.allSettled(entrance.map(a => a.finished));
+        introReady = true;
+        syncVisibility();
+      });
+    }
+    return;
+  }
   if (!mount || backgroundReady) return scheduleLaptop();
   if (!refresh) {
     refresh = startBackground(mount);

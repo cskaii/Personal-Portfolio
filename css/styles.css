@@ -99,9 +99,9 @@ section[id], article[id] { scroll-margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-copy.is-intro-pending > * { visibility: hidden; }
   .hero-copy.is-intro-playing {
-    --name-start: 180ms;
-    --letter-step: 36ms;
-    --letter-duration: 450ms;
+    --name-start: 110ms;
+    --letter-step: 24ms;
+    --letter-duration: 360ms;
     --name-end: calc(var(--name-start) + var(--last-letter) * var(--letter-step) + var(--letter-duration));
   }
   .is-intro-playing > :is(.hero-overline, .hero-story, .hero-course, .hero-actions) {
@@ -132,8 +132,8 @@ section[id], article[id] { scroll-margin-top: 0; }
   to { visibility: visible; opacity: 1; transform: translateY(0); }
 }
 @keyframes hero-name-enter {
-  from { opacity: 0; transform: translateY(.35em); filter: blur(4px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(.22em); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes hero-name-wave {
   0%, 100% { transform: translateY(0); }
