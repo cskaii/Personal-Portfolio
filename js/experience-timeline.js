@@ -7,6 +7,7 @@ for (const timeline of document.querySelectorAll('.experience-timeline')) {
   flow.setAttribute('aria-hidden', 'true');
   timeline.append(flow);
   let visible = false;
+  let previousHeight;
 
   function resize() {
     const first = details[0];
@@ -17,6 +18,13 @@ for (const timeline of document.querySelectorAll('.experience-timeline')) {
     flow.style.height = `${height}px`;
     flow.style.setProperty('--timeline-distance', `${height}px`);
     flow.style.setProperty('--timeline-duration', `${Math.max(5, Math.min(14, height / 120))}s`);
+    // A resized rail should start a fresh pass from its new bottom edge.
+    if (previousHeight !== undefined && height !== previousHeight) {
+      for (const animation of flow.getAnimations({ subtree: true })) {
+        animation.currentTime = 0;
+      }
+    }
+    previousHeight = height;
   }
 
   function updateMotion() {
