@@ -340,36 +340,36 @@ a[href^="mailto:"]:hover, .contact-email-fallback a:hover { text-decoration-thic
 .footer-skyline {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 2172 / 340;
-  margin-bottom: clamp(20px, 2vw, 36px);
-  /* Match the canvas crop, starting at row 237 of the 724px panorama. */
-  background: #388fca url("../Pictures/marina-bay.png") center 61.71875% / 100% auto no-repeat;
+  aspect-ratio: 2172 / 306;
+  margin-bottom: clamp(16px, 1.5vw, 24px);
+  /* Match the canvas crop, starting at row 251 of the 724px panorama. */
+  background: #388fca url("../Pictures/marina-bay.png") center 60.04785% / 100% auto no-repeat;
   background-blend-mode: luminosity;
   opacity: .68;
-  mask-image: linear-gradient(transparent, #000 26%, #000 85%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 90%, transparent);
   pointer-events: none;
 }
 .footer-skyline canvas {
   position: absolute;
-  top: -9.41176%; /* Trim 32px of sky while keeping the Flyer round. */
+  top: -15.03268%; /* Trim 46px of sky while keeping the Flyer round. */
   width: 100%;
   height: auto;
   opacity: .85;
   filter: saturate(.65);
 }
 .footer-main, .footer-bottom { position: relative; z-index: 1; }
-.footer-main { display: grid; grid-template-columns: 1.35fr .9fr .65fr 1.3fr; gap: 36px; padding-bottom: 36px; }
-.footer-intro p { color: #bdc8db; font-size: .9375rem; max-width: 290px; margin-top: 16px; }
-.footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.footer-column h3 { font-size: 1rem; margin-bottom: 12px; }
+.footer-main { display: grid; grid-template-columns: 1.55fr 1.2fr .9fr .75fr .65fr; gap: 28px; padding-bottom: 22px; align-items: start; }
+.footer-intro p { color: #bdc8db; font-size: .9375rem; max-width: 290px; margin-top: 10px; }
+.footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.footer-column h3 { font-size: 1rem; margin-bottom: 6px; }
 .footer-column a, .footer-column span { color: #c3cee0; font-size: .9375rem; overflow-wrap: anywhere; }
-.footer-column > a { display: inline-flex; align-items: center; min-height: 36px; }
+.footer-column > a { display: inline-flex; align-items: center; min-height: 32px; }
 .footer-column > span { line-height: 2; }
 .footer-column a:hover { text-decoration: underline; color: white; }
-.footer-column .footer-social-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+.footer-column .footer-social-link { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; }
 .footer-social-link span { color: inherit; font-size: inherit; }
 .social-icon { display: block; width: 20px; height: 20px; flex-shrink: 0; }
-.footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 16px; border-top: 1px solid #ffffff22; color: #bdc8db; font-size: .875rem; }
+.footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 10px; border-top: 1px solid #ffffff22; color: #bdc8db; font-size: .875rem; }
 .footer-bottom a { display: inline-flex; align-items: center; min-height: 40px; }
 .experience-hero { padding: 12px 0 28px; background: var(--soft); border-bottom: 1px solid var(--line); }
 .experience-hero .item-overline { margin-bottom: 8px; }
@@ -457,7 +457,9 @@ body.viewer-open { overflow: hidden; }
   .container { width: calc(100% - 48px); }
   .nav-wrap { gap: 20px; }
   .nav-links { gap: 18px; }
-  .footer-main { grid-template-columns: 1.3fr 1fr; gap: 30px 48px; }
+  .footer-main { grid-template-columns: 1.4fr 1fr .85fr .85fr; gap: 20px; }
+  .footer-intro { grid-column: 1 / -1; }
+  .footer-intro p { max-width: none; }
 }
 @media (max-width: 960px) {
   .nav-wrap { position: relative; min-height: 72px; gap: 14px; }
@@ -493,8 +495,7 @@ body.viewer-open { overflow: hidden; }
   .hero-course { font-size: 1rem; }
   .hero-actions { gap: 10px; }
   .hero-actions .button { padding-inline: 15px; }
-  .skills-grid, .footer-main { grid-template-columns: 1fr; }
-  .footer-main { gap: 28px; }
+  .skills-grid { grid-template-columns: 1fr; }
   .footer-intro p { max-width: 310px; }
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: 4px; }
   .experience-hero { padding-bottom: 24px; }
@@ -589,10 +590,18 @@ body.viewer-open { overflow: hidden; }
 .work-responsibilities[open] summary { margin-bottom: 12px; }
 .work-responsibilities[open] { padding-bottom: 16px; }
 @media (max-width: 760px) { .highlight-group { padding: 18px 8px; } }
-@media (max-width: 520px) {
-  .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; }
-  .footer-intro, .footer-contact { grid-column: 1 / -1; }
-  .footer-column > a { min-height: 44px; }
+@media (max-width: 680px) {
+  .footer-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr auto;
+    gap: 12px 14px;
+    padding-bottom: 14px;
+  }
+  /* Let Connect follow Explore without waiting for the longer Experience list. */
+  .footer-experience { grid-area: 2 / 2 / 4 / 3; }
+  .footer-connect { grid-area: 3 / 1 / 5 / 2; }
+  .footer-contact { grid-area: 4 / 2; }
+  .footer-main .footer-column > a { min-height: 44px; line-height: 1.35; }
 }
 
 @media (max-width: 520px) { .skills-grid { gap: 32px; } }
