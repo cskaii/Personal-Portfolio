@@ -142,6 +142,21 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(self.client.get(route).status_code, 404, route)
         self.assertEqual(self.client.get('/health').json, {'status': 'ok'})
 
+    def test_security_headers_and_external_script_integrity(self):
+        for route in ('/', '/contact', '/js/script.js', '/health'):
+            with self.subTest(route=route):
+                with self.client.get(route) as response:
+                    self.assertEqual(response.headers['X-Content-Type-Options'], 'nosniff')
+                    self.assertEqual(response.headers['X-Frame-Options'], 'DENY')
+                    self.assertEqual(response.headers['Referrer-Policy'], 'strict-origin-when-cross-origin')
+                    self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
+        for page in CLEAN_PAGES.values():
+            for tag, attrs in Page((ROOT / page).read_text(encoding='utf-8')).nodes:
+                if tag == 'script' and attrs.get('src', '').startswith('https://'):
+                    with self.subTest(page=page, script=attrs['src']):
+                        self.assertRegex(attrs.get('integrity', ''), r'^sha384-[A-Za-z0-9+/]+=*$')
+                        self.assertEqual(attrs.get('crossorigin'), 'anonymous')
+
     def valid_message(self):
         return {'name': 'Test Visitor', 'email': 'visitor@example.com', 'subject': 'Offline test', 'message': 'Automated verification; never sent.'}
 
