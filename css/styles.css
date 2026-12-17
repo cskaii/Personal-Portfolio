@@ -332,22 +332,32 @@ a[href^="mailto:"]:hover, .contact-email-fallback a:hover { text-decoration-thic
   .contact-form-row { grid-template-columns: 1fr; gap: 0; }
   .contact-form-panel .button { width: 100%; }
 }
-.site-footer { padding-top: 150px; background: var(--navy); color: #e9eef8; overflow: hidden; }
-.footer-circuit { position: absolute; top: 18px; left: 50%; width: min(1120px, calc(100% - 64px)); height: 118px; pointer-events: none; opacity: .72; transform: translateX(-50%); }
-.footer-circuit svg { display: block; width: 100%; height: 100%; }
-.footer-circuit .trace { fill: none; stroke: #38cadc; stroke-width: 1; opacity: .38; }
-.footer-circuit .trace-secondary { opacity: .18; }
-.footer-circuit .node { fill: #081827; stroke: #61dce8; stroke-width: 1.2; opacity: .72; }
-.footer-circuit .pulse { display: block; fill: #8afff2; filter: drop-shadow(0 0 6px #63f5f1); }
+.home-page .skills-section { border-bottom: 0; }
+.site-footer {
+  color: #e9eef8;
+  background: linear-gradient(transparent, #09152585 55%, #091525b0);
+}
+.footer-skyline {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2172 / 340;
+  margin-bottom: clamp(20px, 2vw, 36px);
+  /* Match the canvas crop, starting at row 237 of the 724px panorama. */
+  background: #388fca url("../Pictures/marina-bay.png") center 61.71875% / 100% auto no-repeat;
+  background-blend-mode: luminosity;
+  opacity: .68;
+  mask-image: linear-gradient(transparent, #000 26%, #000 85%, transparent);
+  pointer-events: none;
+}
+.footer-skyline canvas {
+  position: absolute;
+  top: -9.41176%; /* Trim 32px of sky while keeping the Flyer round. */
+  width: 100%;
+  height: auto;
+  opacity: .85;
+  filter: saturate(.65);
+}
 .footer-main, .footer-bottom { position: relative; z-index: 1; }
-@media (max-width: 1050px) { .footer-circuit { width: calc(100% - 48px); } }
-@media (max-width: 760px) {
-  .site-footer { padding-top: 130px; }
-  .footer-circuit { width: calc(100% - 32px); height: 95px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .footer-circuit .pulse { display: none; }
-}
 .footer-main { display: grid; grid-template-columns: 1.35fr .9fr .65fr 1.3fr; gap: 36px; padding-bottom: 36px; }
 .footer-intro p { color: #bdc8db; font-size: .9375rem; max-width: 290px; margin-top: 16px; }
 .footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -671,7 +681,6 @@ html:not(.js) .dropdown-toggle { display: none; }
 .home-page .interests-section {
   background: var(--paper);
 }
-.home-page .site-footer { background: #091525; }
 .home-page .header-resume { color: #18243a; }
 .home-page .text-link:hover,
 .home-page .story-challenges h3 a:hover { color: #c1e5ff; }
@@ -695,7 +704,6 @@ html:not(.js) .dropdown-toggle { display: none; }
 .home-page .story-contributing,
 .home-page .skills-section,
 .home-page .interests-section { background: transparent; }
-.home-page .site-footer { background: #091525ed; }
 @media (max-width: 760px) { .page-visual { opacity: .45; } }
 
 /* Shared palette for the homepage and all inner pages. */
@@ -723,7 +731,6 @@ html:not(.js) .dropdown-toggle { display: none; }
 .portfolio-page .skills-section,
 .portfolio-page .interests-section,
 .portfolio-page .awards-section { background: transparent; }
-.portfolio-page .site-footer { background: #091525ed; }
 .portfolio-page .header-resume,
 .portfolio-page .skip-link { color: #18243a; }
 .portfolio-page .text-link:hover { color: #c1e5ff; }

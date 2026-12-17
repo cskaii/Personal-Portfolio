@@ -189,25 +189,136 @@ viewer.addEventListener('close', cleanupViewer);
 
 document.querySelector('#year').textContent = new Date().getFullYear();
 
-const footer = document.querySelector('.site-footer');
-if (footer) {
-  const circuit = document.createElement('div');
-  circuit.className = 'footer-circuit';
-  circuit.setAttribute('aria-hidden', 'true');
-  circuit.innerHTML = `
-    <svg viewBox="0 0 1200 150" preserveAspectRatio="none" focusable="false">
-      <path class="trace" d="M4 63H160L200 97H386L435 48H640L684 82H850L897 40H1196" />
-      <path class="trace trace-secondary" d="M72 25H280L315 55H450M610 119H765L792 97H988M943 15H1112L1140 43H1196" />
-      <rect class="node" x="0" y="59" width="8" height="8" />
-      <rect class="node" x="156" y="59" width="8" height="8" />
-      <rect class="node" x="382" y="93" width="8" height="8" />
-      <rect class="node" x="636" y="44" width="8" height="8" />
-      <rect class="node" x="846" y="78" width="8" height="8" />
-      <rect class="node" x="1110" y="11" width="8" height="8" />
-      <rect class="node" x="1192" y="36" width="8" height="8" />
-      <rect class="pulse" x="-8" y="-2" width="16" height="4" rx="1">
-        <animateMotion dur="12s" repeatCount="indefinite" path="M4 63H160L200 97H386L435 48H640L684 82H850L897 40H1196" />
-      </rect>
-    </svg>`;
-  footer.prepend(circuit);
+// Canvas coordinates match the 2172px panorama cropped 205px from the top.
+function animateMarinaBay(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tau = Math.PI * 2;
+  const stars = Array.from({ length: 96 }, () => [Math.random() * canvas.width, Math.random() * 70]);
+  const reflections = Array.from({ length: 230 }, () => [
+    Math.random() * canvas.width, 329 + Math.random() * 84, 2 + Math.random() * 15
+  ]);
+
+  function line(x, y, endX, endY, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function flyer(time) {
+    ctx.save();
+    ctx.translate(1660, 155);
+    for (const foot of [-30, 30]) {
+      line(0, 0, foot, 110, '#307dd2', 6);
+      line(0, 0, foot, 110, '#b8edff', 2);
+    }
+    for (const radius of [91, 95]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, tau);
+      ctx.strokeStyle = radius === 95 ? '#caf6ff' : '#339dff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    for (let i = 0; i < 28; i++) {
+      const angle = tau * (i / 28 + time / 150);
+      const x = Math.round(95 * Math.cos(angle));
+      const y = Math.round(95 * Math.sin(angle));
+      line(0, 0, x, y, '#56aaffaa', 1);
+      ctx.fillStyle = '#2374cc';
+      ctx.fillRect(x - 6, y - 5, 13, 10);
+      ctx.fillStyle = '#ccf6ff';
+      ctx.fillRect(x - 5, y - 4, 11, 7);
+      ctx.fillStyle = '#21528d';
+      ctx.fillRect(x - 4, y - 2, 4, 4);
+      ctx.fillRect(x + 1, y - 2, 4, 4);
+    }
+    ctx.fillStyle = '#e0f9ff';
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+  }
+
+  function train(time) {
+    ctx.save();
+    ctx.translate(1722, 273);
+    ctx.rotate(-0.03);
+    ctx.beginPath();
+    ctx.rect(0, -35, 390, 36);
+    ctx.clip();
+    const start = Math.round(284 + time * 32) % 740 - 190;
+    for (let i = 0; i < 3; i++) {
+      const x = start + i * 62;
+      ctx.fillStyle = '#1a3258';
+      ctx.fillRect(x, -23, 61, 23);
+      ctx.fillStyle = '#091525';
+      ctx.fillRect(x + 6, -4, 9, 4);
+      ctx.fillRect(x + 46, -4, 9, 4);
+      ctx.fillStyle = '#dbeaff';
+      ctx.fillRect(x, -22, 60, 18);
+      ctx.fillStyle = '#e43945';
+      ctx.fillRect(x, -9, 60, 4);
+      for (let w = 3; w < 56; w += 8) {
+        ctx.fillStyle = '#143364';
+        ctx.fillRect(x + w, -20, 7, 10);
+        ctx.fillStyle = '#ffd083';
+        ctx.fillRect(x + w + 1, -18, 5, 6);
+      }
+    }
+    ctx.restore();
+  }
+
+  function draw(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    flyer(time);
+    train(time);
+    stars.forEach(([x, y], i) => {
+      ctx.globalAlpha = 0.32 + 0.26 * Math.sin(time * 1.6 + i);
+      ctx.fillStyle = '#cceaff';
+      ctx.fillRect(x, y, 2, 2);
+    });
+    // Small glints over the tower windows.
+    const windows = [[336,135], [365,152], [431,191], [517,171], [810,207],
+      [920,184], [930,234], [1070,161], [1173,126], [1231,167], [1282,220]];
+    windows.forEach(([x, y], i) => {
+      ctx.globalAlpha = 0.65 * Math.max(0, Math.sin(time * 0.85 + i * 4));
+      ctx.fillStyle = '#ffe39a';
+      ctx.fillRect(x, y, 4, 4);
+    });
+    reflections.forEach(([x, y, width], i) => {
+      ctx.globalAlpha = 0.16 + 0.14 * Math.sin(time * 3 + i);
+      ctx.fillStyle = i % 3 ? '#65caff' : '#ffce71';
+      ctx.fillRect(x + Math.sin(time * 2 + i) * 5, y, width, 2);
+    });
+    ctx.globalAlpha = 1;
+    // Droplets follow the Merlion's existing arc into the bay.
+    ctx.fillStyle = '#e1fdff';
+    for (let i = 0; i < 32; i++) {
+      const t = (time * 0.85 + i / 32) % 1;
+      ctx.fillRect(1459 - 94 * t, 228 + 105 * t * t + 3 * Math.sin(i * 5), 2, 3);
+    }
+  }
+
+  let visible = false;
+  let timer;
+  let elapsed = 0;
+  function updatePlayback() {
+    clearInterval(timer);
+    if (motion.matches) draw(0);
+    else if (visible && !document.hidden) {
+      timer = setInterval(() => draw(elapsed += 0.05), 50);
+    }
+  }
+  draw(0);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    updatePlayback();
+  }).observe(canvas);
+  motion.addEventListener('change', updatePlayback);
+  document.addEventListener('visibilitychange', updatePlayback);
 }
+
+const skyline = document.querySelector('.footer-skyline canvas');
+if (skyline) animateMarinaBay(skyline);
